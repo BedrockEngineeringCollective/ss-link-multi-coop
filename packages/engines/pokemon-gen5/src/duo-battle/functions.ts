@@ -1,6 +1,6 @@
 // Las funciones del juego que hacen falta para un combate en pareja (ADR 0038), por su huella. Se buscan en la ROM: el código
 // principal, el trozo de los eventos del mapa y el del combate. Los nombres son nuestros: no hay símbolos de este juego.
-import { MemoryView } from '@ss-link/core';
+import { type MemoryPiece, MemoryView } from '@ss-link/core';
 import { CodeFinder, fingerprint, inRam, type Overlay } from '@ss-link/system-nds';
 
 /** Del código principal. Las cuatro primeras, las de la conexión, están en ARM. */
@@ -56,6 +56,13 @@ const EVENT_FUNC = 0xb0;
 /** `(juego, mapa, preparación, 0 andando | 1 de guion, entrada)`: el evento de un salvaje, que abre dentro el del combate. */
 export const WILD_EVENT = 'b5f8 1c14 1c0f 1c1e 4a10 1c05 2100 2310';
 const WILD_FUNC = 0x4c;
+/** `(juego, mapa, preparación, 0)`: el evento de un combate con la preparación ya hecha, que al perder vuelve al mapa. */
+export const VERSUS_EVENT = 'b5f8 1c17 1c0e 4a0e 1c05 2100 2328 .... .... 9000 .... .... 1c29 1c3a 1c04 .... .... 2000 6160 2001 61a0 6220 2009';
+/**
+ * En `fillDuo`, su llamada a la que llena cualquier combate entre consolas: `(preparación, datos, regla, 0 cada uno a solas,
+ * conexión, 1, puesto, montón)`. Es la de los combates entre dos jugadores.
+ */
+const FILL_VERSUS = 0x1c;
 
 export const BATTLE = {
   /** La función que da la experiencia de un rival caído, y la llamada que la usa. */
@@ -67,11 +74,16 @@ export const BATTLE = {
   caught: '6c60 .... .... 1c01 68e0 .... .... 490c 1c20',
   /** Donde se guarda el equipo de enfrente al acabar: `(combate, puesto propio, 0)`, y contesta el puesto. */
   foe: '2800 d117 494c 1c28 5c69 2200 .... .... 0600 261b 0e04 0136',
+  /** Donde el combate mira si se da experiencia, que por conexión no; y si es contra un entrenador, que da la mitad más. */
+  expAllowed: 'b5f0 b083 1c05 2000 9001 6868 .... .... 2800 d053',
+  trainerBonus: '6840 .... .... 2801 d106 9908 200f 4348',
   /** Quien atiende la primera orden de la conexión del combate. La tabla de todas empieza por ella. */
   firstOrder: 'b478 .... 0043 680d .... 186e 1c74 5ce1 2900 d129',
 } as const;
 /** De cada huella de una captura a la llamada que se cambia. */
 const CATCH_CALLS = { thrown: 0x0a, caught: 0x0a, foe: 0x0c } as const;
+/** De cada huella de la experiencia a su pregunta. */
+const EXP_CHECKS = { allowed: 0x0c, trainer: 0x02 } as const;
 /** De la que gasta lo que usa un jugador, si es el de esa consola, a su llamada a quitarlo de la bolsa. */
 const REMOVE_CALL = 0x22;
 /** En `giveExp`, las llamadas que se repiten para los dos jugadores. */
@@ -98,6 +110,10 @@ export interface DuoCode extends Record<Fixed, number>, Record<keyof typeof GAIN
   wild: { at: number; func: number };
   /** Lo que se cambia para que cada uno pueda capturar. */
   catches: Record<keyof typeof CATCH_CALLS, CallSite>;
+  /** Los combates entre dos jugadores: quien llena la preparación, su evento y las dos preguntas de la experiencia. */
+  fillVersus: number;
+  versusEvent: number;
+  expChecks: Record<keyof typeof EXP_CHECKS, number>;
   /** `(bolsa, objeto, cuántos, montón)`: los quita de la bolsa. */
   removeItem: number;
   /** La tabla de las órdenes del combate por conexión, y el puntero a lo suyo, nulo hasta que puede recibirlas. */
@@ -143,7 +159,10 @@ export function findDuoCode(fixed: Overlay, events: Overlay, battle: Overlay): D
   const [orders, battleNet] = [wordAt(battle, first | 1), fight.pointerAt(first + 2)];
   if (netMain === null || !inRam(func) || !(func & 1) || gains.some(([, at]) => at === null) || fight.callAt(call + 4) !== giveExp || orders === null || battleNet === null) return null;
   if (wildEvent === null || !inRam(wildFunc) || !(wildFunc & 1) || catches.some(([, { to }]) => to === null) || removeItem === null) return null;
+  const [versusEvent, allowed, bonus] = [only(map, VERSUS_EVENT), only(fight, BATTLE.expAllowed), only(fight, BATTLE.trainerBonus)];
   const fixedAt = Object.fromEntries(plain) as Record<Fixed, number>;
+  const fillVersus = main.callAt(fixedAt.fillDuo + FILL_VERSUS);
+  if (versusEvent === null || allowed === null || bonus === null || fillVersus === null) return null;
   return {
     ...(Object.fromEntries([...plain, ...gains]) as Record<Fixed | keyof typeof GAIN_CALLS, number>),
     netCall: { at: loopAt + NET_CALL, to: netMain },
@@ -155,8 +174,20 @@ export function findDuoCode(fixed: Overlay, events: Overlay, battle: Overlay): D
     wildEvent,
     wild: { at: wildEvent + WILD_FUNC, func: wildFunc },
     catches: Object.fromEntries(catches) as DuoCode['catches'],
+    fillVersus,
+    versusEvent,
+    expChecks: { allowed: allowed + EXP_CHECKS.allowed, trainer: bonus + EXP_CHECKS.trainer },
     removeItem,
     orders,
     battleNet,
+  };
+}
+
+/** Lo que tiene el juego en un sitio que se cambia. Los trozos se solapan: se sabe en cuál está por qué sitio es. */
+export function originalIn(code: DuoCode, fixed: Overlay, events: Overlay, battle: Overlay): (piece: MemoryPiece) => MemoryPiece {
+  const inBattle = [code.giveExp.at, ...Object.values(code.catches).map(({ at }) => at), ...Object.values(code.expChecks)];
+  return ({ address, bytes }) => {
+    const { base, code: raw } = inBattle.includes(address) ? battle : address === code.event.at || address === code.wild.at ? events : fixed;
+    return { address, bytes: raw.slice(address - base, address - base + bytes.length) };
   };
 }
