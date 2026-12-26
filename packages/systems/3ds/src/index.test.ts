@@ -42,4 +42,8 @@ describe('n3dsSystem', () => {
     expect(await header(cartridge({ productCode: '' }))).toBeNull();
     expect(await header(cartridge().subarray(0, 0x4100))).toBeNull(); // cortada
   });
+
+  test('tiene joystick', () => {
+    expect(n3dsSystem.stick).toBe(true);
+  });
 });
