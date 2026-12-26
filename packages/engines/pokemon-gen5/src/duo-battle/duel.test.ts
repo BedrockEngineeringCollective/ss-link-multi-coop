@@ -120,6 +120,17 @@ describe('juntos', () => {
       }
     });
 
+    test('quien decide lo crea para mover los dos puestos, y en los dos juegos el equipo que sobra va vacío', () => {
+      together(2);
+      for (const g of [a, b]) {
+        g.loadBattle();
+        g.frame([turn]);
+        expect(g.side(3)).toEqual([]);
+      }
+      const maker = (g: DuoGame) => [C.foeMaker.at, C.foeMaker.seats].map((at) => g.fake.u32(at & ~3) !== 0);
+      expect([maker(a), maker(b)]).toEqual([[true, true], [false, false]]);
+    });
+
     test('mientras el juego no haya repartido los puestos, no se le entrega nada', () => {
       together(2);
       a.loadBattle();
@@ -137,11 +148,18 @@ describe('juntos', () => {
     });
   });
 
+  test.each([['uno con un Pokémon', [1]], ['uno', [2]], ['dos', [3, 4]]] as [string, [number, number?]][])('contra %s, el juego sabe que sus Pokémon son compañeros', (_, trainers) => {
+    together(...trainers);
+    for (const g of [a, b]) expect([1, 3].map((i) => g.fake.u32(g.setup(0x48 + i * 4) + 8))).toEqual([0x87, 0x87]);
+  });
+
   test('contra dos, cada uno lleva su puesto', () => {
     together(3, 4);
     a.loadBattle();
     a.frame([{ from: 0, type: 0, data: new Uint8Array(4) }]);
     expect(a.seats()).toEqual([0, 1, 2, 3, 4, 2]);
+    expect(a.side(3).map((m) => m.level)).toEqual([8, 8]);
+    expect([C.foeMaker.at, C.foeMaker.seats].map((at) => a.fake.u32(at))).toEqual([0, 0]);
   });
 
   test('al ganar, cada uno cobra lo suyo y acaba con su equipo', () => {

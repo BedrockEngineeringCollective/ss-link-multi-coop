@@ -2,7 +2,7 @@
 // corriente y saldría bien, así que se rechaza.
 const CASES = [
   /^(ganar|perder|solo|subir|relevo|Hard|Harder)$/,
-  /^uno(-caido(-b)?|-subido)?$/,
+  /^uno(-caido(-b)?|-subido|-actuan)?$/,
   /^(reparto|tope)(-pareja)?$/,
   /^se-va-[ab](-\d+)?$/,
   /^sala(-corte(-\d+)?|-salvaje(-lejos|-repelente|-radar)?)?$/,
@@ -14,3 +14,6 @@ const CASES = [
 ];
 
 export const isCase = (name: string): boolean => CASES.some((known) => known.test(name));
+
+/** En qué hueco del menú está uno del equipo: el que estaba en el campo sale el primero, y el primero, en el sitio de ese. */
+export const menuPlace = (slot: number, onField: number): number => (slot === onField ? 0 : slot === 0 ? onField : slot);

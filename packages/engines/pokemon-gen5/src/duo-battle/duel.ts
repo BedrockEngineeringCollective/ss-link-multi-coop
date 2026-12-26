@@ -74,7 +74,9 @@ const EXTRA = { ivs: 0x1ef7bdef, pid: 0x40000000 };
 /** El montón en el que el juego crea sus combates. */
 const HEAP = 4;
 const PARTY = { max: 6, count: 4, mons: 8 };
-const TRAINER = { id: 0x00 };
+const TRAINER = { id: 0x00, ai: 0x08 };
+/** En `ai`: elige pensando en un combate doble. Lo llevan los entrenadores de dobles del juego; sin ello, ataca también a su compañero. */
+const DOUBLES_AI = 0x80;
 const MAX_LEVEL = 100;
 const EVS = { each: 255, all: 510 };
 /** Lo que contesta la función que enseña el siguiente movimiento de un nivel: 0, no hay más; con ese bit, no le cabe. */
@@ -1007,7 +1009,16 @@ export class Duel implements DuoBattle {
     if (harder) for (const { party, id } of foes) yield* this.grow(party, id, harder.settings, this.oneFoe ? 6 : 3);
     if (this.oneFoe) yield* this.lend(setup, data, first);
     if (harder) for (const { party, id } of foes) yield* this.raise(party, id, harder.settings, harder.level);
+    if (trainers.length) this.teamUp(setup);
     this.arm(theirs);
+  }
+
+  /** Los dos de enfrente saben que son compañeros. Va lo último: cargar un entrenador vuelve a poner lo de su ficha. */
+  private teamUp(setup: number): void {
+    for (const i of [1, 3]) {
+      const trainer = this.u32(setup + SETUP.trainers + i * 4);
+      if (inRam(trainer)) this.w32(trainer + TRAINER.ai, this.u32(trainer + TRAINER.ai) | DOUBLES_AI);
+    }
   }
 
   private clearLink(): void {
@@ -1062,8 +1073,8 @@ export class Duel implements DuoBattle {
 
   /**
    * El combate por conexión da un puesto a cada uno de cuatro participantes. Contra un entrenador solo, los dos de enfrente son
-   * suyos: así saca a cualquiera de su equipo en cualquiera de los dos. Se dice cuando el juego ya ha repartido los puestos y aún
-   * no los ha mirado, porque antes espera algo del otro. True si ya se le puede entregar lo que llega.
+   * suyos: así saca a cualquiera de su equipo en cualquiera de los dos, y decide qué hacen ambos (#414). Se dice cuando el juego ya
+   * ha repartido los puestos y aún no los ha mirado, porque antes espera algo del otro. True si ya se le puede entregar lo que llega.
    */
   private sit(): boolean {
     if (this.seated || this.contest) return true; // en un reto, los puestos son los que reparte el juego
@@ -1073,6 +1084,9 @@ export class Duel implements DuoBattle {
       this.write(module + MODULE.seats, Uint8Array.of(0, 1, 2, 1));
       this.write(module + MODULE.players, Uint8Array.of(3));
       this.write(module + MODULE.trainers, Uint8Array.of(1));
+      if (this.side === 0) this.patchLoaded(this.program!.bothSeats);
+      // Y con el equipo del último puesto vacío, el juego cuenta en todo lo demás que el primero mueve los dos. El premio ya lo ha mirado.
+      this.w32(this.foeParty(this.box('setup'), 1) + PARTY.count, 0);
     }
     // El suyo sale de los rivales de siempre: los subidos solo están en el juego del retado.
     if (this.side === 1 && !this.current?.wild) this.outbox.push(prizePacket(this.u32(module + MODULE.prize)));
