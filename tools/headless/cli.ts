@@ -9,7 +9,7 @@ import { plugins as appPlugins } from '../../apps/desktop/src/plugins';
 // Un paso `until` juega hasta llegar a un punto (docs/herramientas.md, «Esperar en vez de contar fotogramas»).
 // Nunca le pases tu .sav original: usa una copia.
 import { openEmulator } from '@ss-link/adapter-libretro-desktop';
-import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, systemFor, WIDE_VIEW, type VideoFrame } from '@ss-link/core';
+import { identifyRom, isUnavailable, MEMORY, PortRegistry, ROM, startSession, systemFor, WIDE_VIEW, type Session, type VideoFrame } from '@ss-link/core';
 import { GAME_TEXT, INSTANT_TEXT, MAP_ITEMS } from '@ss-link/family-pokemon';
 import { n3dsSystem } from '@ss-link/system-3ds';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,6 +18,7 @@ import { readGame } from '../../apps/desktop/src/engine/reading';
 import { romFile } from '../../apps/desktop/src/engine/rom-file';
 import { inputState } from './input';
 import { parsePlan } from './plan';
+import { play } from './play';
 import { png } from './png';
 import { describeBattle, describeGame, describeItems } from './report';
 import { runUntil } from './until';
@@ -63,12 +64,18 @@ async function main() {
   let frame: VideoFrame | null = null;
   emu.onVideo((f) => (frame = { ...f, rgba: f.rgba.slice() }));
   emu.load(null, romPath);
-  if (emu.resolution !== resolution) throw new Error(`Este equipo no puede dibujar a ${resolution}×`);
-  if (!emu.writeSaveRam(saved) && system === n3dsSystem) throw new Error('El emulador no aceptó la partida');
-  const ports = new PortRegistry();
-  ports.set(MEMORY, emu);
-  ports.set(ROM, rom);
-  const session = id ? startSession(id, plugins, ports) : null;
+  const start = () => {
+    if (emu.resolution !== resolution) throw new Error(`Este equipo no puede dibujar a ${resolution}×`);
+    if (!emu.writeSaveRam(saved) && system === n3dsSystem) throw new Error('El emulador no aceptó la partida');
+    const ports = new PortRegistry();
+    ports.set(MEMORY, emu);
+    ports.set(ROM, rom);
+    return id ? startSession(id, plugins, ports) : null;
+  };
+  await play(emu, start, (session) => runPlan(emu, session, () => frame));
+}
+
+async function runPlan(emu: ReturnType<typeof openEmulator>, session: Session | null, currentFrame: () => VideoFrame | null) {
   /** Lo que lee el motor ahora mismo (o la familia, si el motor no sabe). */
   const game = () => {
     const read = session && readGame(session);
@@ -107,6 +114,7 @@ async function main() {
   };
   const hold = (buttons: string[]) => emu.setInput(inputState(buttons));
   const shoot = async (name: string) => {
+    const frame = currentFrame();
     if (frame) png(join(outDir, `${name}.png`), frame);
     console.log(`${name}: ${game()} | ${await items()}${wide === null ? '' : ` | imagen ${shown === null ? 'normal' : 'panorámica'}`}`);
     for (const part of watched) console.log(`  ${describeBytes(part, emu.read('main', part))}`);
@@ -159,8 +167,6 @@ async function main() {
     }
   }
   console.log(`fotogramas: ${frames} · RAM: ${emu.zones().reduce((sum, zone) => sum + zone.length, 0)} bytes`);
-  session?.dispose();
-  emu.unload();
 }
 
 main().catch((err: Error) => {
