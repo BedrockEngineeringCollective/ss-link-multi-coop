@@ -30,12 +30,11 @@ describe('las pruebas que tocan', () => {
     expect([...codes]).toEqual(expect.arrayContaining(['IPGS', 'IRBS']));
   });
 
-  test('la 3DS no pasa las pruebas de DS: se mira a mano', () => {
+  test('la 3DS, en X y en Y, sin las pruebas de DS', () => {
     for (const file of ['packages/systems/3ds/src/index.ts', 'packages/engines/pokemon-gen6/src/readers.ts', 'packages/engines/pokemon-gen6/versions/x-eu.json', 'packages/families/pokemon/src/gen6/party.ts']) {
-      const { tests, look } = choose([file]);
-      expect(tests, file).toEqual([]);
-      expect(look.join(), file).toMatch(/plan-xy/);
+      expect(tests(file), file).toEqual(['EK2A:n3ds', 'EKJA:n3ds']);
     }
+    expect(tests('packages/adapters/libretro-desktop/src/azahar-save.ts')).toContain('EK2A:n3ds');
   });
 
   test('la revancha, en un juego de cada programa, y sus líderes sin pasar por lo demás de su juego', () => {
@@ -46,8 +45,13 @@ describe('las pruebas que tocan', () => {
     for (const file of ['rematch/script.ts', 'games/bw/rematch.ts', 'testing/rematch-test.ts']) expect(tests(gen5 + file)).toEqual(['IRBS:revancha', 'IRBS:revancha-mas']);
   });
 
+  test('los textos de la 5.ª, que también usa la 6.ª, en las dos', () => {
+    for (const file of ['msg.ts', 'text5.ts']) expect(tests('packages/families/pokemon/src/gen5/' + file)).toEqual(expect.arrayContaining(['IRBS:names', 'EK2A:n3ds']));
+  });
+
   test('una herramienta de pruebas se prueba a sí misma', () => {
-    expect(tests('tools/sprites/compare.ts')).toEqual(['IPGS:sprites']);
+    expect(tests('tools/sprites/compare.ts')).toEqual(['IPGS:sprites', 'EK2A:n3ds']);
+    expect(tests('tools/n3ds/cli.ts')).toEqual(['EK2A:n3ds']);
   });
 
   test('varias veces la misma prueba, una', () => {
