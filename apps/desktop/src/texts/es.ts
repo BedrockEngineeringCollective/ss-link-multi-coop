@@ -183,8 +183,8 @@ export const es = {
   video: {
     resolution: 'Resolución',
     resolutionHint:
-      'Cuántas veces la de la consola. Con más, el mapa y lo demás en 3D sale más definido; los textos, los menús y los personajes se quedan con sus ' +
-      'píxeles. Necesita una tarjeta gráfica con OpenGL 4.3, y el juego acelerado puede ir más lento.',
+      'Cuántas veces la de la consola. Con más, lo que el juego dibuja en 3D sale más definido; los textos y lo demás que ya viene dibujado se quedan con sus ' +
+      'píxeles. Necesita una tarjeta gráfica que no sea muy antigua, y el juego acelerado puede ir más lento.',
     nextTime: 'Se verá la próxima vez que abras un juego.',
     noResolution: 'Este equipo no puede con más resolución: se ve a la de la consola.',
     filter: 'Filtro de imagen',

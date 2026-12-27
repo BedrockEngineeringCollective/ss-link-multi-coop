@@ -174,8 +174,8 @@ export const en: Texts = {
   video: {
     resolution: 'Resolution',
     resolutionHint:
-      "How many times the console's. With more, the map and everything else in 3D looks sharper; text, menus and characters keep their pixels. " +
-      'It needs a graphics card with OpenGL 4.3, and the game may run slower when sped up.',
+      "How many times the console's. With more, what the game draws in 3D looks sharper; text and other ready-made pictures keep their pixels. " +
+      'It needs a graphics card that is not too old, and the game may run slower when sped up.',
     nextTime: 'It will apply the next time you open a game.',
     noResolution: "This computer can't handle a higher resolution: the game is shown at the console's.",
     filter: 'Image filter',
