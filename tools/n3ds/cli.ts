@@ -3,15 +3,17 @@
 // especies y formas, y busca los de tu equipo, píxel a píxel, en la pantalla de guardar; vuelve a un estado; escribe
 // datos y código en el juego y vuelve atrás; mantiene un salto en la pieza del mapa mientras el juego la quita y la vuelve
 // a poner; pide al juego funciones suyas, y memoria a la consola; y guarda desde el menú, apaga y sigue con lo guardado.
+// Con otra copia, apuntada en una calle de Luminalia, repara la partida (ADR 0077), sigue dentro del edificio y sale a esa calle.
 // Uso (desde la raíz): pnpm --filter @ss-link/tools n3ds -- <rom> <copia del archivo main> <carpeta-salida>
 // La partida: en el mapa, y donde no haya nadie ni nada delante (se pulsa A de más).
 // Las capturas llevan dibujos del juego: no las subas al repositorio.
-import { isUnavailable, type VideoFrame } from '@ss-link/core';
+import { isUnavailable, SAVE_REPAIR, type VideoFrame } from '@ss-link/core';
 import { abilityName, GAME_TEXT, LEARNSETS, POKEDEX, lookOf, moveName, type NameKind, speciesName, SPRITES } from '@ss-link/family-pokemon';
 import { ArmFinder, assemble, callTo, CodeHooks, controlMemory, fingerprint, type GameCall, GameCaller, type Hooks, loadedModules, moduleSegment, OwnMemory, programTails } from '@ss-link/system-3ds';
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { brokenStreet, savedOnStreet } from '../engines';
 import { findSprite } from '../sprites/compare';
 import { closeGame, type Game3ds, play } from './play';
 
@@ -54,6 +56,8 @@ const FIELD = {
 const TEAM_SCREEN = [60, 60] as const;
 /** Con esto, solo arranca y mira que sigue en ese sitio. */
 const SAME = '--sigue-en=';
+/** Con esto, repara la partida y sale del edificio en el que la deja. */
+const REPAIR = '--reparar';
 /** Los iconos se mueven: se mira un rato, hasta ver cada uno quieto. */
 const LOOKS = 40;
 
@@ -276,18 +280,41 @@ async function main(): Promise<void> {
   const after = game.emu.saveRam();
   const saved = !!after && Buffer.compare(after, readFileSync(savPath)) !== 0;
   check(saved, 'guardar desde el menú del juego');
+  const repair = game.cap.get(SAVE_REPAIR); // al cerrar ya no está
   closeGame();
   if (!saved) return;
 
-  // Cada arranque necesita su proceso, como en la app.
-  const next = join(outDir, 'guardada.main');
-  writeFileSync(next, after);
-  const again = spawnSync(process.execPath, [...process.execArgv, __filename, romPath, next, outDir, `${SAME}${where(start)}`], { encoding: 'utf8' });
-  console.log(again.stdout.split(/\r?\n/).filter((line) => /^(bien|MAL )/.test(line)).join('\n'));
-  if (again.status !== 0) check(false, `seguir con lo guardado: ${again.stderr.trim()}`);
+  const repaired = isUnavailable(repair) ? null : repair.repair(savedOnStreet(after));
+  check(!!repaired, 'reparar una partida guardada en una calle de Luminalia');
+  await Promise.all([again('guardada', after, `${SAME}${where(start)}`), ...(repaired ? [again('reparada', repaired, REPAIR)] : [])]);
 }
 
-/** El segundo arranque, con lo que se acaba de guardar. */
+/** Otro arranque, con esa partida. Cada uno necesita su proceso, como en la app. */
+async function again(name: string, saved: Uint8Array, mode: string): Promise<void> {
+  const path = join(outDir, `${name}.main`);
+  writeFileSync(path, saved);
+  const args = [...process.execArgv, __filename, romPath, path, outDir, mode];
+  const { failed, stdout, stderr } = await new Promise<{ failed: boolean; stdout: string; stderr: string }>((done) =>
+    execFile(process.execPath, args, { encoding: 'utf8' }, (err, stdout, stderr) => done({ failed: !!err, stdout, stderr })),
+  );
+  console.log(stdout.split(/\r?\n/).filter((line) => /^(bien|MAL )/.test(line)).join('\n'));
+  if (failed) check(false, `seguir con la partida ${name}: ${stderr.trim()}`);
+}
+
+/** El arranque con la partida reparada: dentro del edificio, se puede andar y se sale a la calle. */
+async function goOut(): Promise<void> {
+  const game = await play(romPath, readFileSync(savPath), outDir);
+  const inside = game.position();
+  game.shot('reparada');
+  check(inside?.mapId === brokenStreet.building && game.party().length > 0, `la reparada sigue dentro de un edificio: ${where(inside)}, con ${game.party().map((m) => speciesName(m.species)).join(', ')}`);
+  for (let i = 0; i < 8 && game.position()?.mapId !== brokenStreet.map; i++) await game.press('DOWN', 60);
+  await game.run(200);
+  game.shot('calle');
+  check(game.position()?.mapId === brokenStreet.map, `y se sale a la calle: ${where(game.position())}`);
+  closeGame();
+}
+
+/** El arranque con lo que se acaba de guardar. */
 async function goOn(expected: string): Promise<void> {
   const game = await play(romPath, readFileSync(savPath), outDir);
   game.shot('otra-vez');
@@ -296,7 +323,7 @@ async function goOn(expected: string): Promise<void> {
 }
 
 const same = process.argv.find((a) => a.startsWith(SAME));
-(same ? goOn(same.slice(SAME.length)) : main())
+(same ? goOn(same.slice(SAME.length)) : process.argv.includes(REPAIR) ? goOut() : main())
   .then(() => {
     console.log(failures ? `${failures} no están bien` : 'todo bien');
     process.exit(failures ? 1 : 0);
