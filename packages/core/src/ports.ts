@@ -89,7 +89,7 @@ export interface Memory {
   read(region: string, part?: MemoryPart): MemoryView | null;
   /**
    * Escribe en la memoria de la consola. False, sin escribir nada, si no hay juego cargado, si no cabe entero en la
-   * región o si con esta consola solo se lee (ADR 0074). No sirve para cambiar código que el juego ya haya ejecutado: el emulador puede tener una copia (ADR 0021).
+   * región o si el juego no usa alguna parte (ADR 0074). No sirve para cambiar código que el juego ya haya ejecutado: el emulador puede tener una copia (ADR 0021).
    * Para eso está `writeCode`.
    */
   write(region: string, address: number, bytes: Uint8Array): boolean;
@@ -102,7 +102,8 @@ export interface Memory {
   /**
    * Guarda este momento del juego, en la memoria del PC, y devuelve cómo volver a él (ADR 0039). Null si no se
    * puede. `back` deja el juego como estaba, y false, sin cambiar nada, si ya no se puede. No es un estado de guardado:
-   * no sale de aquí, y es para deshacer algo que se ha empezado y no puede acabar.
+   * no sale de aquí, y es para deshacer algo que se ha empezado y no puede acabar. Puede parar el juego cerca de un segundo, y en la
+   * 3DS no deshace una partida guardada entre medias (ADR 0074).
    */
   checkpoint(): { back(): boolean } | null;
 }
