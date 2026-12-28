@@ -22,6 +22,8 @@ beforeEach(() => {
   stubBrowser();
   const api: SslinkApi = {
     library: { cover: async () => null, catalog: async () => ({ games: [], entries: [] }), preview: async () => null, accept: async () => null, remove: async () => {}, path: async () => '' },
+    language: { choice: null, locale: 'en' },
+    setLanguage: async () => ({ choice: null, locale: 'en' }),
     changeGame: async () => {},
     loadRom: async () => 'rom-1',
     onEngineCrashed: (cb) => void (crashed = cb),
@@ -49,11 +51,13 @@ function read(): string[] {
   const written = all.flatMap((e) => Array.from(e.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent!.trim()));
   return [...written, ...all.flatMap((e) => ['title', 'aria-label', 'placeholder'].map((a) => e.getAttribute(a)))].filter((s): s is string => !!s);
 }
-const expectEnglish = () => expect(read().filter((s) => spanish.has(s) || /[áéíóúñ¿¡«]/i.test(s.replaceAll('Pokémon', '')))).toEqual([]);
+/** En Ajustes, cada idioma sale con su propio nombre. */
+const OWN_NAME = 'Español';
+const expectEnglish = () => expect(read().filter((s) => s !== OWN_NAME && (spanish.has(s) || /[áéíóúñ¿¡«]/i.test(s.replaceAll('Pokémon', ''))))).toEqual([]);
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 test('la portada, con la sala y el aviso de versión nueva', async () => {
-  render(<App locale="en" />);
+  render(<App />);
   await screen.findByText('Start playing');
   expect(document.documentElement.lang).toBe('en');
   expect(screen.getByText('Version 0.4.0 is ready. It will be used the next time you open the app.')).toBeTruthy();
@@ -65,7 +69,7 @@ test('la portada, con la sala y el aviso de versión nueva', async () => {
 });
 
 test('con un juego: los iconos, las opciones, los estados, cada sección de Ajustes y cambiar de juego', async () => {
-  render(<App locale="en" />);
+  render(<App />);
   await act(async () => autoload('F:/juego.nds'));
   const e = engineArrives();
   await act(async () => e.engine(sessionOf({ level: null, features: [], stick: true })));
@@ -104,7 +108,7 @@ test('la biblioteca: la partida, el idioma de la ROM y sus opciones', async () =
 
 test('la sala y el chat', () => {
   const none = () => ({ dispose() {} });
-  const room = { state: { s: 'in', code: 'K7QX2M', self: 'yo' }, peers: [], onState: none, onPeers: none, join() {}, leave() {} } as unknown as RoomView;
+  const room = { state: { s: 'in', code: 'K7QX2M', self: 'yo' }, peers: [{ id: 'p1', name: 'Ana', appVersion: '1', game: { ...sessionOf().hello, versionId: 'diamond-es', label: 'Pokémon Edición Diamante (España)' } }], onState: none, onPeers: none, join() {}, leave() {} } as unknown as RoomView;
   const at = new Date(2026, 6, 24, 9, 5);
   const chat = {
     status: 'live' as const,
@@ -118,6 +122,7 @@ test('la sala y el chat', () => {
   render(<RoomPanel room={room} appVersion="1" store={window.localStorage} locale="en" chat={<ChatPanel chat={chat} locale="en" />} />);
   expect(screen.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['09:05 · Ana joined', '09:05You: hi (not sent)']);
   expect(screen.getByText('You', { selector: '.people *' })).toBeTruthy();
+  expect(screen.getByText('Pokémon Diamond (Spain)')).toBeTruthy();
   expectEnglish();
 });
 
