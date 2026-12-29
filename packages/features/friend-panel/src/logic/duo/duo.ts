@@ -561,8 +561,8 @@ export class Duo {
   }
 
   private remove(member: Member): void {
-    this.deps.notify(this.t.ended(this.nameOf(member)));
-    this.arrange(this.members().filter((m) => m !== member));
+    this.deps.notify((this.members().length > 1 ? this.t.leftGroup : this.t.ended)(this.nameOf(member)));
+    this.arrange(this.members().filter((m) => !sameRun(m.partner, member.partner)));
     this.save();
     this.changed();
   }

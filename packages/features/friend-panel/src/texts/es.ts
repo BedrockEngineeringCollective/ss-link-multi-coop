@@ -70,6 +70,7 @@ export const es = {
     taken: (name: string) => `${name} ya comparte su historia con alguien: pídele que te invite`,
     joined: (name: string) => `${name} se ha unido a vuestra historia`,
     ended: (name: string) => `${name} ha deshecho la pareja`,
+    leftGroup: (name: string) => `${name} ha salido del grupo`,
     settingsChanged: (name: string) => `${name} ha cambiado los ajustes del próximo combate en pareja.`,
     /** `bosses`: los jefes que ha vencido; `got`: lo que te llega por ello. */
     news: (name: string, bosses: readonly string[], got: readonly string[]) =>

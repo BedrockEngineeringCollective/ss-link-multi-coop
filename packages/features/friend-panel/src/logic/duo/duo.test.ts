@@ -898,11 +898,24 @@ describe('la historia en grupo', () => {
     await r.tick(3);
     expect(a.duo.panel().partner).toBeNull();
     expect([b.duo.view('c')?.state, c.duo.view('b')?.state]).toEqual(['partner', 'partner']);
-    expect(b.notices.at(-1)).toBe('Ana ha deshecho la pareja');
+    expect(b.notices.at(-1)).toBe('Ana ha salido del grupo');
     b.story.beatenKeys = ['gym-falkner'];
     await r.tick(3);
     expect(c.story.beatenKeys).toEqual(['gym-falkner']);
     expect(a.story.beatenKeys).toEqual([]);
+  });
+
+  test('si dos salen mientras no estabas, al volver se avisa una vez de cada uno', async () => {
+    const { r, a, b, c } = await group();
+    r.leave('a');
+    b.duo.end();
+    c.duo.end();
+    await r.tick(2);
+    const a2 = r.add('a2', 'Ana', lira, a.storage);
+    r.meet();
+    await r.tick(5);
+    expect(a2.notices).toEqual(['Bea ha salido del grupo', 'Carla ha deshecho la pareja']);
+    expect(a2.duo.panel().partner).toBeNull();
   });
 
   test('quien no estaba cuando entró otro lo conoce al coincidir con quien lo invitó', async () => {

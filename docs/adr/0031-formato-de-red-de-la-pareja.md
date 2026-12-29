@@ -39,7 +39,6 @@ Para la historia en pareja (ADR 0030) dos jugadores tienen que poder emparejarse
 
 - **Parejas sueltas en vez de un grupo:** si A va con B y B con C, lo de A llega a C por la partida de B sin que A y C lo sepan.
 - **Que tengan que aceptar todos los del grupo:** con uno desconectado, no podría entrar nadie.
-
 - **Mandar avisos («acabo de vencer a Morti»):** un aviso perdido no vuelve, y haría falta una lista de pendientes en un servidor.
 - **El mismo canal del panel:** una app anterior dejaría de enseñar los datos del amigo hasta su siguiente `FriendState`.
 - **Reconocer a la pareja por su nombre en la sala o su id de jugador:** cambian; el nombre y el ID del entrenador de la partida, no.

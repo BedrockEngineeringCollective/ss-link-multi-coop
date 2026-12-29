@@ -704,6 +704,19 @@ describe('friendPanelLogic: los combates en pareja (ADR 0038 y 0057)', () => {
     expect(s.game.log).toEqual(['a solas']);
   });
 
+  test('en mitad de un combate no se cambia de compañero: lo cortaría', () => {
+    const s = paired();
+    const kris = { story: 'hgss', name: 'Kris', trainerId: 3 };
+    s.setPeers([pablo, { ...pablo, id: 'p2', name: 'Eva' }]);
+    s.receiveDuo('p1', { v: 1, t: 'state', run: eco, partner: lira, group: [lira, kris], beaten: [], trainers: [] });
+    s.receiveDuo('p2', { v: 1, t: 'state', run: kris, partner: eco, group: [eco], beaten: [], trainers: [] });
+    s.frames(30);
+    s.game.challenged();
+    s.frames(1);
+    s.ui({ t: 'duo-pick', id: 'p2' });
+    expect(s.last().friends.map((f) => f.duo)).toEqual([{ state: 'partner' }, { state: 'partner', pick: true }]);
+  });
+
   test('la pregunta de la pareja sale en la ventana, y «siempre» se puede quitar', () => {
     const s = paired();
     s.receiveBattle('p1', { v: 1, t: 'invite', battle: 'ab', trainers: [51], names: ['Roque'] });

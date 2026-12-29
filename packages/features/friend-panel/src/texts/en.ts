@@ -63,6 +63,7 @@ export const en: Texts = {
     taken: (name) => `${name} already shares their story with someone: ask them to invite you`,
     joined: (name) => `${name} joined your shared story`,
     ended: (name) => `${name} ended the partnership`,
+    leftGroup: (name) => `${name} left the group`,
     settingsChanged: (name) => `${name} changed the settings for your next duo battle.`,
     news: (name, bosses, got) => `${name} beat ${list(bosses)}: ${got.length ? `you get ${list(got)}` : 'it counts in your save too'}. Save your game to keep it.`,
   },
