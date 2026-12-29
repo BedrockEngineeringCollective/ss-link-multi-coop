@@ -82,8 +82,8 @@ export interface EngineHostDeps {
   schedule?: (tick: () => boolean) => () => void;
   /** El núcleo del emulador y su versión: se apunta en cada estado de guardado, para diagnosticar. */
   coreVersion?: string;
-  /** La resolución pedida y la que hay, con el juego ya cargado (ADR 0070). */
-  resolution?: () => { wanted: number; shown: number };
+  /** La resolución pedida y la que hay, con el juego ya cargado (ADR 0070). Null si con esta consola no se puede subir. */
+  resolution?: () => { wanted: number; shown: number } | null;
   /** Lo que lee el motor, para manejar el juego en las pruebas (`drive`). Sin esto, como en la versión publicada, esa orden no hace nada. */
   probe?: (session: Session) => unknown;
   /** Algo va mal en este juego sin que haya un error: para las estadísticas (ADR 0079). */
@@ -322,8 +322,9 @@ export class EngineHost {
         keepsSound: this.pacing !== null,
         screens: system?.screens ?? [],
         stick: system?.stick ?? false,
+        withoutXY: system?.withoutXY ?? false,
         canWiden: this.wideView !== null,
-        resolution: this.deps.resolution?.() ?? { wanted: 1, shown: 1 },
+        resolution: this.deps.resolution ? this.deps.resolution() : { wanted: 1, shown: 1 },
         savedAt,
         states: this.states(),
       });
