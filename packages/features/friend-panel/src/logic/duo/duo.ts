@@ -97,7 +97,7 @@ const plain = ({ partner, name, beaten, trainers }: Member): Member => ({ partne
 const groupOf = (s: PeerState): WireRun[] => s.group ?? (s.partner ? [s.partner] : []);
 const names = (runs: readonly WireRun[], run: StoryRun) => runs.some((r) => sameRun(r, run));
 
-function parseMember(x: unknown): Member | null {
+function memberFrom(x: unknown): Member | null {
   if (typeof x !== 'object' || x === null) return null;
   const { partner, name } = x as { [k: string]: unknown };
   const run = parseWireRun(partner);
@@ -114,7 +114,7 @@ function parseRecord(bytes: Uint8Array | null): DuoRecord | null {
     if (!run || typeof name !== 'string') return null;
     // Lo de una versión anterior, o dañado, se olvida: la pareja sigue, y al coincidir con ella se vuelve a saber.
     const saved = (v === 2 && parseProgress(x)) || NOTHING;
-    const rest = Array.isArray(others) ? others.map(parseMember).filter((m) => m !== null).slice(0, GROUP_MAX - 1) : [];
+    const rest = Array.isArray(others) ? others.map(memberFrom).filter((m) => m !== null).slice(0, GROUP_MAX - 1) : [];
     return { v: 2, partner: run, name, ...(rest.length ? { others: rest } : {}), settings: parseEdit(settings) ?? undefined, ...saved, mine: parseProgress(mine) ?? NOTHING, undone: parseProgress(undone) ?? NOTHING, ...(always === true ? { always } : {}), ...(noWild === true ? { noWild } : {}) };
   } catch {
     return null;
