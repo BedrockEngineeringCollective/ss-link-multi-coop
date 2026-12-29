@@ -19,12 +19,19 @@ export interface RoomPerson {
 }
 
 /** La pareja entre lo que se puede hacer con un amigo: el botón para pedirlo o para deshacerla (ADR 0030). */
-function DuoButton({ t, f, send, onEnd }: { t: Texts; f: FriendView; send: Send; onEnd: () => void }) {
+function DuoButton({ t, f, grouped, send, onEnd }: { t: Texts; f: FriendView; grouped: boolean; send: Send; onEnd: () => void }) {
   if (f.duo?.state === 'partner')
     return (
-      <button type="button" onClick={onEnd}>
-        {t.duo.end}
-      </button>
+      <>
+        {f.duo.pick && (
+          <button type="button" onClick={() => send({ t: 'duo-pick', id: f.id })}>
+            {t.duo.pick}
+          </button>
+        )}
+        <button type="button" onClick={onEnd}>
+          {grouped ? t.duo.leave : t.duo.end}
+        </button>
+      </>
     );
   if (f.duo?.state !== 'none') return null;
   return (
@@ -61,7 +68,7 @@ function Waiting({ t, f, awaits, send }: { t: Texts; f: FriendView; awaits?: Duo
 }
 
 /** Un amigo abierto: lo que se puede hacer con él, lo de la pareja y su equipo entero, con la tarjeta de cada Pokémon. */
-function FriendMore({ locale, f, fighting, partner, actions, send, onEnd, channel }: { locale: Locale; f: FriendView; fighting: boolean; partner?: DuoPanel['partner']; actions?: ReactNode; send: Send; onEnd: () => void; channel: SpriteChannel & LearnsetChannel }) {
+function FriendMore({ locale, f, fighting, grouped, partner, actions, send, onEnd, channel }: { locale: Locale; f: FriendView; fighting: boolean; grouped: boolean; partner?: DuoPanel['partner']; actions?: ReactNode; send: Send; onEnd: () => void; channel: SpriteChannel & LearnsetChannel }) {
   const t = texts[locale];
   const why = fighting ? t.friend.fighting(f.name) : f.challenge?.reason;
   return (
@@ -73,9 +80,11 @@ function FriendMore({ locale, f, fighting, partner, actions, send, onEnd, channe
           </button>
         )}
         {actions}
-        <DuoButton t={t} f={f} send={send} onEnd={onEnd} />
+        <DuoButton t={t} f={f} grouped={grouped} send={send} onEnd={onEnd} />
       </div>
       {why && <p className="muted">{why}</p>}
+      {f.duo?.state === 'update' && <p className="muted">{t.duo.update(f.duo.name)}</p>}
+      {partner?.unpicked && <p className="muted">{t.duo.unpicked(f.name)}</p>}
       {partner?.noBattles && <p className="muted">{t.battle.unavailable(partner.noBattles)}</p>}
       {partner?.always && (
         <p className="muted">
@@ -173,6 +182,7 @@ function DuoDialogs({ locale, duo, ending, send, setEnding, names }: { locale: L
         <p>{t.asked.who(duo.asked.name)}</p>
         <p>{t.asked.bosses}</p>
         <p>{t.asked.trainers}</p>
+        {duo.asked.group && <p>{t.asked.group(duo.asked.group)}</p>}
         <div className="actions">
           <button type="button" onClick={no}>
             {all.decline}
@@ -188,7 +198,7 @@ function DuoDialogs({ locale, duo, ending, send, setEnding, names }: { locale: L
   if (ending && duo?.partner) {
     const close = () => setEnding(false);
     return (
-      <Dialog title={t.ending.title(duo.partner.name)} onEscape={close}>
+      <Dialog title={duo.group ? t.leaving : t.ending.title(duo.partner.name)} onEscape={close}>
         <p>{t.ending.keep}</p>
         <div className="actions">
           <button type="button" onClick={close}>
@@ -201,7 +211,7 @@ function DuoDialogs({ locale, duo, ending, send, setEnding, names }: { locale: L
               send({ t: 'duo-end' });
             }}
           >
-            {t.ending.yes}
+            {duo.group ? t.leave : t.ending.yes}
           </button>
         </div>
       </Dialog>
@@ -317,23 +327,28 @@ export function FriendPanel({ locale, channel, people, compact, actions }: Frien
   const partner = msg?.duo?.partner;
   const onEnd = () => setEnding(true);
   // Con su otro juego no se sabe qué partida es la suya: se la reconoce por el nombre.
-  const away = msg?.friends.some((f) => f.otherGeneration && f.name === partner?.name) ? t.duo.otherGeneration : t.duo.notInRoom;
+  const why = (name: string) => (msg?.friends.some((f) => f.otherGeneration && f.name === name) ? t.duo.otherGeneration : t.duo.notInRoom);
+  const group = msg?.duo?.group;
+  const away = (group ?? (partner ? [partner] : [])).filter((m) => !m.here);
   return (
     <>
       {msg?.duo?.pending?.map((place) => (
         <p key={place} className="room-news">{t.duo.goTo(place)}</p>
       ))}
-      {partner && !partner.here && (
-        <p className="person-waiting">
-          <span>{t.duo.absent(partner.name, away)}</span>
-          <button type="button" onClick={onEnd}>
-            {t.duo.end}
-          </button>
+      {away.map((m, i) => (
+        <p key={i} className="person-waiting">
+          <span>{(group ? t.duo.absentMember : t.duo.absent)(m.name, why(m.name))}</span>
+          {i === 0 && (
+            <button type="button" onClick={onEnd}>
+              {group ? t.duo.leave : t.duo.end}
+            </button>
+          )}
         </p>
-      )}
+      ))}
       {people.map((p) => {
         const f = msg?.friends.find((v) => v.id === p.id);
-        const mine = f?.duo?.state === 'partner';
+        const shares = f?.duo?.state === 'partner' ? f.duo : undefined;
+        const mine = !!shares && !shares.pick; // en un grupo, con quien luchas
         const warning = f?.otherGeneration && 'reason' in f.party ? f.party.reason : undefined;
         const opens = !!f && !f.otherGeneration; // de otra generación, no hay nada que hacer con él
         return (
@@ -341,7 +356,7 @@ export function FriendPanel({ locale, channel, people, compact, actions }: Frien
             locale={locale}
             key={p.id}
             name={p.name}
-            tag={mine ? t.duo.tag : undefined}
+            tag={mine ? t.duo.tag : shares ? t.duo.inGroup : undefined}
             where={f?.place ?? p.game ?? t.noGame}
             note={[p.note, warning].filter(Boolean).join('. ') || undefined}
             mons={f && Array.isArray(f.party) ? f.party : undefined}
@@ -356,6 +371,7 @@ export function FriendPanel({ locale, channel, people, compact, actions }: Frien
                 locale={locale}
                 f={f}
                 fighting={msg?.dialog?.step === 'fighting' && msg.dialog.peer === f.id}
+                grouped={!!group}
                 partner={mine ? partner : undefined}
                 actions={actions?.(p)}
                 send={send}

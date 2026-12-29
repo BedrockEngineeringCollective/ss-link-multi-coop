@@ -309,6 +309,41 @@ describe('FriendPanel: la historia en pareja', () => {
     expect(asked.at(-1)).toEqual({ t: 'duo-end' });
   });
 
+  test('en un grupo: con quién luchas, a quién puedes elegir, quién falta, y salir confirmándolo', () => {
+    const { ch, send, asked } = channel();
+    render(<InRoom channel={ch} />);
+    send({
+      friends: [{ ...pablo, duo: { state: 'partner' } }, { ...pablo, id: 'p2', name: 'Eva', duo: { state: 'partner', pick: true } }],
+      duo: { asked: null, partner: { name: 'Pablo', here: true, unpicked: true }, group: [{ name: 'Pablo', here: true }, { name: 'Eva', here: true }, { name: 'Leo', here: false }] },
+    });
+    expect([screen.getByText('tu pareja'), screen.getByText('en tu grupo'), screen.getByText('En tu grupo: Leo · no está en la sala')]).toHaveLength(3);
+    open('Pablo');
+    expect(screen.getByText(/Pablo también tiene que elegirte/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Combatir juntos' })).toBeNull();
+    open('Eva');
+    fireEvent.click(screen.getByRole('button', { name: 'Combatir juntos' }));
+    expect(asked.at(-1)).toEqual({ t: 'duo-pick', id: 'p2' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Salir del grupo' })[0]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: '¿Salir del grupo?' })).getByRole('button', { name: 'Salir del grupo' }));
+    expect(asked.at(-1)).toEqual({ t: 'duo-end' });
+  });
+
+  test('antes de entrar en un grupo dice con quién más se comparte, y que no se puede deshacer', () => {
+    const { ch, send } = channel();
+    render(<InRoom channel={ch} />);
+    send({ friends: [pablo], duo: { asked: { id: 'p1', name: 'Pablo', group: ['Eva', 'Leo'] }, partner: null } });
+    expect(within(screen.getByRole('dialog')).getByText('También la compartirás con Eva y Leo. Lo que recibas y guardes no se puede deshacer.')).toBeTruthy();
+  });
+
+  test('si alguien tiene que actualizar la app para el grupo, se dice y no hay botón', () => {
+    const { ch, send } = channel();
+    render(<InRoom channel={ch} />);
+    send({ friends: [{ ...pablo, duo: { state: 'update', name: 'Pablo' } }] });
+    open('Pablo');
+    expect(screen.getByText('Para hacer la historia en grupo, Pablo tiene que actualizar la app.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Emparejar' })).toBeNull();
+  });
+
   test('si tu pareja no está en la sala, una línea arriba lo dice y deja deshacerla', () => {
     const { ch, send, asked } = channel();
     render(<InRoom channel={ch} />);

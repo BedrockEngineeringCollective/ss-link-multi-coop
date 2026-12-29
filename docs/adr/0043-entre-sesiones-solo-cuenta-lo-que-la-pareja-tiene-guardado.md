@@ -26,6 +26,8 @@ Con la historia en pareja (ADR 0030, 0031 y 0033), dos jugadores vencen a un ent
 
 **El archivo de la pareja pasa a `v: 2`.** De uno con `v: 1` se conservan la pareja y «unirme siempre», pero no lo que había vencido: pudo no guardarse nunca.
 
+**En un grupo (ADR 0031), lo deshecho es de todos.** Deja de estarlo cuando alguien lo guarda, o cuando están todos y no lo tiene nadie. Llevado por cada uno, volvería por un tercero: A lo deshace, C aún no lo tenía y B, que no ha guardado, se lo da después. Si falta alguien, se espera, porque puede tenerlo sin guardar: entretanto, lo que otro venza otra vez no llega hasta que lo guarde.
+
 ## Alternativas consideradas
 
 - **Compartir solo lo guardado:** más sencillo, pero el otro tendría que pelear con un entrenador ya vencido hasta que su pareja guardara. Se perdería lo que pidió el usuario en el ADR 0033.

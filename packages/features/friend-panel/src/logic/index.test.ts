@@ -586,7 +586,7 @@ describe('friendPanelLogic: la historia en pareja (ADR 0030 y 0031)', () => {
 
   test('con una partida de HG/SS manda su estado, y junto a quien también puede sale el botón', () => {
     const s = withPablo();
-    expect(s.duoSent).toContainEqual({ to: '*', msg: { ...duoState(lira), saved: { beaten: [], trainers: [] } } });
+    expect(s.duoSent).toContainEqual({ to: '*', msg: { ...duoState(lira), group: [], saved: { beaten: [], trainers: [] } } });
     expect(s.last().friends[0].duo).toEqual({ state: 'none' });
   });
 
@@ -626,6 +626,21 @@ describe('friendPanelLogic: la historia en pareja (ADR 0030 y 0031)', () => {
     s.ui({ t: 'duo-end' });
     expect(s.duoSent.at(-1)).toEqual({ to: 'p1', msg: { v: 1, t: 'end' } });
     expect(s.last().friends[0].duo).toEqual({ state: 'none' });
+  });
+
+  test('elegir desde la ventana con quién luchar cambia de compañero, y se manda a la sala', () => {
+    const s = withPablo();
+    const kris = { story: 'hgss', name: 'Kris', trainerId: 3 };
+    s.setPeers([pablo, { ...pablo, id: 'p2', name: 'Eva' }]);
+    s.receiveDuo('p1', { v: 1, t: 'ask' });
+    s.ui({ t: 'duo-answer', yes: true });
+    s.receiveDuo('p1', { ...duoState(eco, lira), group: [lira, kris] });
+    s.receiveDuo('p2', { ...duoState(kris, eco), group: [eco] });
+    s.frames(30);
+    expect(s.last().friends.map((f) => f.duo)).toEqual([{ state: 'partner' }, { state: 'partner', pick: true }]);
+    s.ui({ t: 'duo-pick', id: 'p2' });
+    expect(s.last().friends.map((f) => f.duo)).toEqual([{ state: 'partner', pick: true }, { state: 'partner' }]);
+    expect(s.duoSent.at(-1)).toMatchObject({ to: '*', msg: { t: 'state', partner: kris, group: [kris, eco] } });
   });
 
   test('lo que pide la ventana y no se entiende se ignora', () => {

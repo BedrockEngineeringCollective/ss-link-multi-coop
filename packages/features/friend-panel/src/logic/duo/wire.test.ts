@@ -8,6 +8,7 @@ describe('los mensajes de la pareja (ADR 0031)', () => {
   test.each([
     ['el estado, con partida, pareja y jefes', { v: DUO_VERSION, t: 'state', run: lira, partner: eco, beaten: ['gym-falkner'], trainers: [8, 52] }],
     ['el estado con lo que hay guardado', { v: DUO_VERSION, t: 'state', run: lira, partner: eco, beaten: ['gym-falkner'], trainers: [8, 52], saved: { beaten: ['gym-falkner'], trainers: [8] } }],
+    ['el estado con un grupo', { v: DUO_VERSION, t: 'state', run: lira, partner: eco, group: [eco], beaten: [], trainers: [] }],
     ['el estado sin partida ni pareja', { v: DUO_VERSION, t: 'state', run: null, partner: null, beaten: [], trainers: [] }],
     ['pedir', { v: DUO_VERSION, t: 'ask' }],
     ['retirar la petición', { v: DUO_VERSION, t: 'cancel' }],
@@ -38,6 +39,8 @@ describe('los mensajes de la pareja (ADR 0031)', () => {
     ['un tipo desconocido', { v: DUO_VERSION, t: 'hola' }],
     ['un estado con una partida que no cuadra', { v: DUO_VERSION, t: 'state', run: { ...lira, trainerId: -1 }, partner: null, beaten: [] }],
     ['un estado con una pareja que no cuadra', { v: DUO_VERSION, t: 'state', run: lira, partner: { name: 'x' }, beaten: [] }],
+    ['un estado con un grupo que no cuadra', { v: DUO_VERSION, t: 'state', run: lira, partner: eco, group: [eco, { name: 'x' }], beaten: [] }],
+    ['un estado con más de los que caben en la sala', { v: DUO_VERSION, t: 'state', run: lira, partner: eco, group: Array(8).fill(eco), beaten: [] }],
     ['un estado con jefes que no cuadran', { v: DUO_VERSION, t: 'state', run: lira, partner: null, beaten: ['Pegaso!'] }],
     ['un estado con entrenadores que no cuadran', { v: DUO_VERSION, t: 'state', run: lira, partner: null, beaten: [], trainers: ['Joey'] }],
     ['un estado con algo guardado que no cuadra', { v: DUO_VERSION, t: 'state', run: lira, partner: null, beaten: [], trainers: [], saved: { beaten: ['Pegaso!'], trainers: [] } }],

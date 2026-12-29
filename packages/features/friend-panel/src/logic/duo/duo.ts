@@ -1,5 +1,6 @@
-// La historia en pareja (ADR 0030 y 0031): dos jugadores se emparejan para una partida, y lo que vence uno contra un jefe
-// llega a la partida del otro. Aquí se decide con quién y qué; cuándo y cómo se escribe en el juego lo decide el motor
+// La historia en pareja o en grupo (ADR 0030 y 0031): hasta ocho jugadores se unen para una partida, y lo que vence uno contra
+// un jefe llega a la de los demás. Los combates siguen siendo de dos: cada uno elige con quién lucha.
+// Aquí se decide con quién y qué; cuándo y cómo se escribe en el juego lo decide el motor
 // (`Story.catchUp`), porque de eso depende la partida.
 //
 // Cada uno manda a la sala su estado: su partida, su pareja y los jefes que ha vencido. La partida del otro da lo que le
@@ -10,7 +11,7 @@ import { isUnavailable, type Locale, type Storage } from '@ss-link/core';
 import { parseWireRun, sameRun, type DuoSettings, type Story, type StoryRun, type WireRun } from '@ss-link/family-pokemon';
 import type { DuoPanel, DuoView } from '../../messages';
 import { texts } from '../../texts';
-import { type DuoMsg, type DuoProgress, DUO_VERSION, parseDuoMsg, parseProgress, parseEdit, parseSettings, MAX_EDIT_TIME, type SettingsEdit } from './wire';
+import { type DuoMsg, type DuoProgress, DUO_VERSION, GROUP_MAX, parseDuoMsg, parseProgress, parseEdit, parseSettings, MAX_EDIT_TIME, type SettingsEdit } from './wire';
 
 /** Lo que dura una petición sin contestar. */
 export const ASK_MS = 60_000;
@@ -36,15 +37,15 @@ export interface DuoDeps {
 interface PeerState extends DuoProgress {
   run: WireRun | null;
   partner: WireRun | null;
+  /** Con quiénes comparte la historia; sin él, una app anterior. */
+  group?: WireRun[];
   /** Lo que tiene guardado. Sin él (una app anterior, o un motor que no lo sabe), cuenta como guardado todo. */
   saved?: DuoProgress;
   settings?: SettingsEdit;
 }
 
-/** Lo que se recuerda de la pareja de una partida. */
-interface DuoRecord extends DuoProgress {
-  /** Con 1 (una versión anterior), `beaten` y `trainers` podían no estar guardados en su partida: no se usan. */
-  v: 2;
+/** Alguien con quien esta partida comparte la historia. */
+interface Member extends DuoProgress {
   partner: WireRun;
   /** Su nombre en la sala cuando os emparejasteis. */
   name: string;
@@ -52,9 +53,20 @@ interface DuoRecord extends DuoProgress {
   beaten: string[];
   /** Igual, con los entrenadores corrientes (ADR 0033). */
   trainers: number[];
+}
+
+/** Lo que se recuerda de una partida: la pareja, que en un grupo es con quien se lucha, y los demás. */
+interface DuoRecord extends Member {
+  /** Con 1 (una versión anterior), `beaten` y `trainers` podían no estar guardados en su partida: no se usan. */
+  v: 2;
+  /** El resto del grupo. Aparte, para que una versión anterior siga leyendo la pareja. */
+  others?: Member[];
   /** Lo que tenía vencido esta partida la última vez que se miró: si ahora falta algo, es que ha vuelto atrás. */
   mine: DuoProgress;
-  /** Lo que esta partida ha deshecho al volver atrás: de tu pareja solo vuelve si ella lo tiene guardado. */
+  /**
+   * Lo que esta partida ha deshecho al volver atrás: solo vuelve si alguien lo tiene guardado. Es del grupo entero y no de cada
+   * uno: si no, volvería por un tercero al que otro se lo diera más tarde.
+   */
   undone: DuoProgress;
   /** Unirse a sus combates sin preguntar (ADR 0038). Una pareja guardada por una versión anterior no lo tiene. */
   always?: boolean;
@@ -80,17 +92,30 @@ const union = (a: DuoProgress, b: DuoProgress): DuoProgress => ({
   trainers: [...new Set([...a.trainers, ...b.trainers])].sort((x, y) => x - y),
 });
 
+const plain = ({ partner, name, beaten, trainers }: Member): Member => ({ partner, name, beaten, trainers });
+/** Con quiénes comparte la historia un jugador. */
+const groupOf = (s: PeerState): WireRun[] => s.group ?? (s.partner ? [s.partner] : []);
+const names = (runs: readonly WireRun[], run: StoryRun) => runs.some((r) => sameRun(r, run));
+
+function parseMember(x: unknown): Member | null {
+  if (typeof x !== 'object' || x === null) return null;
+  const { partner, name } = x as { [k: string]: unknown };
+  const run = parseWireRun(partner);
+  return run && typeof name === 'string' ? { partner: run, name, ...(parseProgress(x) ?? NOTHING) } : null;
+}
+
 function parseRecord(bytes: Uint8Array | null): DuoRecord | null {
   if (!bytes) return null;
   try {
     const x: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (typeof x !== 'object' || x === null) return null;
-    const { v, partner, name, mine, undone, always, settings, noWild } = x as { [k: string]: unknown };
+    const { v, partner, name, mine, undone, always, settings, noWild, others } = x as { [k: string]: unknown };
     const run = parseWireRun(partner);
     if (!run || typeof name !== 'string') return null;
     // Lo de una versión anterior, o dañado, se olvida: la pareja sigue, y al coincidir con ella se vuelve a saber.
     const saved = (v === 2 && parseProgress(x)) || NOTHING;
-    return { v: 2, partner: run, name, settings: parseEdit(settings) ?? undefined, ...saved, mine: parseProgress(mine) ?? NOTHING, undone: parseProgress(undone) ?? NOTHING, ...(always === true ? { always } : {}), ...(noWild === true ? { noWild } : {}) };
+    const rest = Array.isArray(others) ? others.map(parseMember).filter((m) => m !== null).slice(0, GROUP_MAX - 1) : [];
+    return { v: 2, partner: run, name, ...(rest.length ? { others: rest } : {}), settings: parseEdit(settings) ?? undefined, ...saved, mine: parseProgress(mine) ?? NOTHING, undone: parseProgress(undone) ?? NOTHING, ...(always === true ? { always } : {}), ...(noWild === true ? { noWild } : {}) };
   } catch {
     return null;
   }
@@ -104,7 +129,10 @@ export class Duo {
   private record: DuoRecord | null | undefined = undefined;
   /** De qué partida es `record`; null hasta que se mira por primera vez. */
   private recordOf: string | null = null;
-  private pairedAt = -Infinity;
+  /** Con quién más se aceptó compartir al emparejarse: de ellos no se avisa. */
+  private accepted: readonly WireRun[] = [];
+  /** Cuándo se ha unido cada uno. */
+  private readonly joinedAt = new Map<string, number>();
   private asking: { id: string; until: number } | null = null;
   /**
    * A quién se le ha pedido por última vez y hasta cuándo vale su sí: un poco más que la petición, por si acepta justo
@@ -158,7 +186,7 @@ export class Duo {
     switch (msg.t) {
       case 'state': {
         const first = !this.theirs.has(from);
-        this.theirs.set(from, { run: msg.run, partner: msg.partner, beaten: msg.beaten, trainers: msg.trainers, saved: msg.saved, settings: msg.settings });
+        this.theirs.set(from, { run: msg.run, partner: msg.partner, group: msg.group, beaten: msg.beaten, trainers: msg.trainers, saved: msg.saved, settings: msg.settings });
         this.acceptSettings();
         // Lo primero que se le mandó pudo llegarle antes de que supiera qué juego tenemos, y entonces lo descartó (ADR 0031).
         const state = first ? this.state() : null;
@@ -175,7 +203,7 @@ export class Duo {
         this.answered(from, msg.yes, msg.taken);
         break;
       case 'end':
-        if (this.record && this.isPartner(from)) this.drop(this.t.ended(this.name(from)));
+        this.left(from);
         break;
     }
     this.changed();
@@ -211,7 +239,10 @@ export class Duo {
       this.incoming = null;
       this.changed();
     }
-    if (this.record && story) this.share(story, now);
+    if (this.record && story) {
+      this.adopt();
+      this.share(story, now);
+    }
     // Sin pareja también: el motor aprovecha para devolver a su sitio lo que una versión anterior de la app dejó mal.
     else if (this.mine.run && story) story.catchUp([]);
     this.lookPending(story);
@@ -272,39 +303,68 @@ export class Duo {
     this.changed();
   }
 
-  /** Deshace la pareja de esta partida, esté o no el otro en la sala. */
+  /** Deshace la pareja de esta partida, o sale del grupo, estén o no los demás en la sala. */
   end(): void {
     if (!this.record) return;
-    const here = this.partnerId();
-    if (here) this.deps.send(here, { v: DUO_VERSION, t: 'end' });
-    this.drop();
+    for (const m of this.members()) {
+      const here = this.idOf(m);
+      if (here) this.deps.send(here, { v: DUO_VERSION, t: 'end' });
+    }
+    this.record = null;
+    this.save();
+    this.changed();
+  }
+
+  /** Elige con quién del grupo luchar. Él tiene que elegirte también (`partner`). */
+  pick(id: string): void {
+    const chosen = this.members().find((m) => this.idOf(m) === id);
+    if (!chosen || chosen === this.record) return;
+    this.arrange([chosen, ...this.members().filter((m) => m !== chosen)]);
+    this.save();
+    this.flush();
     this.changed();
   }
 
   view(id: string): DuoView | null {
     const run = this.mine.run;
-    const theirs = this.theirs.get(id)?.run;
+    const state = this.theirs.get(id);
+    const theirs = state?.run;
     if (!run || this.record === undefined || !theirs || theirs.story !== run.story) return null;
-    if (this.record && sameRun(this.record.partner, theirs)) return { state: 'partner' };
-    if (this.record) return null;
+    const member = this.member(theirs);
+    if (member) return member === this.record ? { state: 'partner' } : { state: 'partner', pick: true };
+    if (this.record) {
+      // Quien ya comparte su historia no se puede invitar: los suyos no lo han aceptado.
+      if (this.members().length >= GROUP_MAX || groupOf(state).length) return null;
+      const old = [id, ...this.members().map((m) => this.idOf(m))].find((x) => x !== null && !this.theirs.get(x)?.group);
+      if (old) return { state: 'update', name: this.name(old) };
+    }
     if (this.asking?.id === id) return { state: 'asking' };
     return { state: 'none' };
   }
 
   panel(): DuoPanel {
-    const asked = this.incoming ? { id: this.incoming.id, name: this.name(this.incoming.id) } : null;
+    const asked = this.incoming ? { id: this.incoming.id, name: this.name(this.incoming.id), ...this.withThem(this.incoming.id) } : null;
     const pending = this.places.length ? { pending: this.places } : {};
     if (!this.record) return { asked, partner: null, ...pending };
-    const here = this.partnerId();
-    const partner = { name: here ? this.name(here) : this.record.name, here: here !== null, ...(this.always ? { always: true } : {}), ...(this.joinWild ? {} : { joinWild: false }) };
-    return { asked, partner, ...pending };
+    const members = this.members().map((m) => ({ name: this.nameOf(m), here: this.idOf(m) !== null }));
+    const group = members.length > 1 ? { group: members } : {};
+    const unpicked = members.length > 1 && members[0].here && !this.partner() ? { unpicked: true as const } : {};
+    const partner = { ...members[0], ...unpicked, ...(this.always ? { always: true } : {}), ...(this.joinWild ? {} : { joinWild: false }) };
+    return { asked, partner, ...group, ...pending };
+  }
+
+  /** Los nombres de con quién más se compartiría la historia al aceptar a un jugador. */
+  private withThem(id: string): { group?: string[] } {
+    const runs = this.theirs.get(id)?.group ?? [];
+    const inRoom = (run: WireRun) => [...this.theirs].find(([, s]) => s.run && sameRun(s.run, run))?.[0];
+    return runs.length ? { group: runs.map((run) => this.names.get(inRoom(run) ?? '') ?? run.name) } : {};
   }
 
   /** Lo que se manda a la sala, o null mientras no se sepa si esta partida tiene pareja. */
   private state(): DuoMsg | null {
     if (this.record === undefined) return null;
     const { run, beaten, trainers, saved } = this.mine;
-    return { v: DUO_VERSION, t: 'state', run, partner: this.record?.partner ?? null, ...(this.record?.settings ? { settings: this.record.settings } : {}), beaten, trainers, ...(saved ? { saved } : {}) };
+    return { v: DUO_VERSION, t: 'state', run, partner: this.record?.partner ?? null, group: this.members().map((m) => m.partner), ...(this.record?.settings ? { settings: this.record.settings } : {}), beaten, trainers, ...(saved ? { saved } : {}) };
   }
 
   /** Al cambiar de partida, se lee su pareja de donde se guarda. */
@@ -312,7 +372,8 @@ export class Duo {
     const key = run ? storageKey(run) : '';
     if (key === this.recordOf) return;
     this.recordOf = key;
-    this.pairedAt = -Infinity;
+    this.accepted = [];
+    this.joinedAt.clear();
     // Lo que se pidió o se preguntó con la partida de antes ya no vale con esta.
     if (this.asking) this.deps.send(this.asking.id, { v: DUO_VERSION, t: 'cancel' });
     if (this.incoming) this.deps.send(this.incoming.id, { v: DUO_VERSION, t: 'answer', yes: false, taken: false });
@@ -345,16 +406,43 @@ export class Duo {
     });
   }
 
-  /** El jugador de la sala que juega ahora la partida de tu pareja, o null si no está. */
-  private partnerId(): string | null {
-    if (!this.record) return null;
-    for (const [id, s] of this.theirs) if (s.run && sameRun(s.run, this.record.partner)) return id;
+  /** Con quiénes comparte la historia esta partida; el primero, con quien lucha. */
+  private members(): Member[] {
+    return this.record ? [this.record, ...(this.record.others ?? [])] : [];
+  }
+
+  private member = (run: WireRun) => this.members().find((m) => sameRun(m.partner, run));
+
+  /** El jugador de la sala que juega ahora esa partida, o null si no está. */
+  private idOf(m: Member): string | null {
+    for (const [id, s] of this.theirs) if (s.run && sameRun(s.run, m.partner)) return id;
     return null;
+  }
+
+  private nameOf(m: Member): string {
+    const here = this.idOf(m);
+    return here ? this.name(here) : m.name;
+  }
+
+  /** Lo que ha mandado alguien del grupo, si está y también te nombra: solo entonces se comparte con él. */
+  private mutual(m: Member): PeerState | null {
+    const theirs = this.theirs.get(this.idOf(m) ?? '');
+    return theirs && this.mine.run && names(groupOf(theirs), this.mine.run) ? theirs : null;
+  }
+
+  /** Deja el grupo con esos, en ese orden: el primero es con quien se lucha. */
+  private arrange(members: Member[]): void {
+    const [first, ...others] = members.map(plain);
+    if (!first || !this.record) return void (this.record = null);
+    if (!sameRun(first.partner, this.record.partner)) delete this.record.always; // se dijo para los combates del otro
+    Object.assign(this.record, first);
+    if (others.length) this.record.others = others;
+    else delete this.record.others;
   }
 
   /** Tu pareja, si está en la sala y tú eres la suya: solo entonces se pelea con ella. */
   partner(): { id: string; name: string } | null {
-    const id = this.partnerId();
+    const id = this.record ? this.idOf(this.record) : null;
     const theirs = id === null ? null : this.theirs.get(id)?.partner;
     return id !== null && theirs && this.mine.run && sameRun(theirs, this.mine.run) ? { id, name: this.name(id) } : null;
   }
@@ -385,16 +473,17 @@ export class Duo {
   }
 
   private acceptSettings(): void {
-    const partner = this.partner();
-    const next = partner && this.theirs.get(partner.id)?.settings;
-    if (!this.record || !next) return;
-    const old = this.record.settings;
-    // Si ambos editan en el mismo milisegundo, los campos validados están siempre en el mismo orden.
-    if (old && (old.at > next.at || (old.at === next.at && JSON.stringify(old) >= JSON.stringify(next)))) return;
-    this.record.settings = next;
-    this.save();
-    this.deps.notify(this.t.settingsChanged(partner.name));
-    this.changed();
+    for (const m of this.members()) {
+      const next = this.mutual(m)?.settings;
+      if (!this.record || !next) continue;
+      const old = this.record.settings;
+      // Si ambos editan en el mismo milisegundo, los campos validados están siempre en el mismo orden.
+      if (old && (old.at > next.at || (old.at === next.at && JSON.stringify(old) >= JSON.stringify(next)))) continue;
+      this.record.settings = next;
+      this.save();
+      this.deps.notify(this.t.settingsChanged(this.nameOf(m)));
+      this.changed();
+    }
   }
 
   /** Unirse a sus combates sin preguntar. Se recuerda con la pareja. */
@@ -421,12 +510,9 @@ export class Duo {
     this.changed();
   }
 
-  private isPartner = (id: string) => this.partnerId() === id;
-
   private pair(id: string, run: WireRun): void {
-    const theirs = this.theirs.get(id);
-    this.record = { v: 2, partner: run, name: this.name(id), ...only(theirs?.saved ?? theirs ?? NOTHING), mine: only(this.mine), undone: NOTHING };
-    this.pairedAt = Date.now();
+    this.join(id, run);
+    this.accepted = this.theirs.get(id)?.group ?? [];
     // La petición que estuviera esperando a otro se retira: ya no puede ser su pareja.
     if (this.asking && this.asking.id !== id) this.deps.send(this.asking.id, { v: DUO_VERSION, t: 'cancel' });
     this.asking = null;
@@ -437,16 +523,54 @@ export class Duo {
     this.save();
   }
 
-  private drop(notice?: string): void {
-    this.record = null;
-    if (notice) this.deps.notify(notice);
+  /** Añade a la historia de esta partida a un jugador de la sala. */
+  private join(id: string, run: WireRun): void {
+    const theirs = this.theirs.get(id);
+    const member: Member = { partner: run, name: this.name(id), ...only(theirs?.saved ?? theirs ?? NOTHING) };
+    if (this.record) this.record.others = [...(this.record.others ?? []), member];
+    else this.record = { v: 2, ...member, mine: only(this.mine), undone: NOTHING };
+    this.joinedAt.set(storageKey(run), Date.now());
+  }
+
+  /**
+   * Une a quien ha entrado por otro del grupo: tiene que estar en la sala, y él y ese otro, nombrarse los dos. Así nadie vuelve
+   * a meter a quien ha salido, aunque otro que no estaba aún lo nombre.
+   */
+  private adopt(): void {
+    const run = this.mine.run;
+    if (!run) return;
+    for (const [id, { run: theirs, group }] of this.theirs) {
+      if (!theirs || !group || sameRun(theirs, run) || this.member(theirs) || this.members().length >= GROUP_MAX) continue;
+      if (group.length >= GROUP_MAX && !names(group, run)) continue; // no le cabes
+      const between = this.members().some((m) => names(group, m.partner) && names(this.mutual(m)?.group ?? [], theirs));
+      if (!between) continue;
+      this.join(id, theirs);
+      this.save();
+      if (!names(this.accepted, theirs)) this.deps.notify(this.t.joined(this.name(id)));
+      this.changed();
+    }
+  }
+
+  /** Alguien ha deshecho la pareja o ha salido del grupo. */
+  private left(from: string): void {
+    const theirs = this.theirs.get(from);
+    const member = theirs?.run && this.member(theirs.run);
+    if (!member) return;
+    if (theirs.group) theirs.group = []; // hasta su siguiente estado, que nadie lo vuelva a unir (`adopt`)
+    this.remove(member);
+  }
+
+  private remove(member: Member): void {
+    this.deps.notify(this.t.ended(this.nameOf(member)));
+    this.arrange(this.members().filter((m) => m !== member));
     this.save();
+    this.changed();
   }
 
   private asked(from: string): void {
     const theirs = this.theirs.get(from)?.run;
     const run = this.mine.run;
-    if (this.record && theirs && sameRun(this.record.partner, theirs)) {
+    if (theirs && this.member(theirs)) {
       this.deps.send(from, { v: DUO_VERSION, t: 'answer', yes: true, taken: false });
       return;
     }
@@ -469,9 +593,9 @@ export class Duo {
     if (askedThem && !yes) this.askedOf = null;
     const theirs = this.theirs.get(from)?.run;
     if (yes) {
-      if (this.record && theirs && sameRun(this.record.partner, theirs)) return; // ya lo sois
+      if (theirs && this.member(theirs)) return; // ya lo sois
       // Solo si se le pidió y no se canceló, aunque conteste tarde. Si no, se le dice que no hay pareja y no se toca nada.
-      if (askedThem && this.record === null && theirs) this.pair(from, theirs);
+      if (askedThem && this.record !== undefined && theirs && this.members().length < GROUP_MAX) this.pair(from, theirs);
       else this.deps.send(from, { v: DUO_VERSION, t: 'end' });
       return;
     }
@@ -487,45 +611,51 @@ export class Duo {
   }
 
   /**
-   * Lo que la pareja quiere que tenga esta partida. Si no está, lo que se sabe que tiene guardado. Si está, todo lo que
-   * ha vencido, menos lo que esta partida ha deshecho y ella aún no ha guardado: puede que también lo vaya a deshacer.
+   * Recoge lo que han vencido los demás y se lo pide a la partida. De quien no está, lo que se sabe que tiene guardado. De quien
+   * está, todo lo que ha vencido, menos lo que esta partida ha deshecho y nadie ha guardado: puede que también lo deshagan.
    */
-  private wanted(record: DuoRecord, theirs: PeerState | undefined): DuoProgress {
-    if (!theirs) return record;
-    const saved = theirs.saved ?? theirs;
-    // Lo que ella tampoco tiene ya lo habéis deshecho los dos: si alguien lo vence otra vez, es nuevo.
-    const gone = without(record.undone, theirs);
-    const undone = without(record.undone, union(gone, saved));
-    if (!same(record, saved) || !same(record.undone, undone)) {
-      Object.assign(record, only(saved), { undone });
-      this.save();
-    }
-    return without(theirs, undone);
-  }
-
-  /** Recoge lo que ha vencido la pareja y se lo pide a la partida. */
   private share(story: Story, now: number): void {
     const record = this.record!;
     this.noteUndone(record);
-    const here = this.partnerId();
-    const theirs = here ? this.theirs.get(here) : undefined;
-    const run = this.mine.run;
-    if (here && theirs && run) {
-      if (!theirs.partner || !sameRun(theirs.partner, run)) {
-        // Su estado no te nombra: ha deshecho la pareja sin que estuvieras.
-        if (now - this.pairedAt > GRACE_MS) {
-          this.drop(this.t.ended(this.name(here)));
-          this.changed();
-        }
-        return;
-      }
+    const here: { m: Member; theirs: PeerState }[] = [];
+    const away: Member[] = [];
+    let everyone = true;
+    for (const m of this.members()) {
+      const theirs = this.mutual(m);
+      if (theirs) here.push({ m, theirs });
+      else if (this.idOf(m) === null) {
+        away.push(m);
+        everyone = false;
+      } else if (now - (this.joinedAt.get(storageKey(m.partner)) ?? -Infinity) > GRACE_MS) {
+        this.remove(m); // su estado no te nombra: lo ha deshecho sin que estuvieras
+      } else everyone = false;
     }
+    if (!this.record) return;
     this.acceptSettings();
-    const { beaten, trainers } = this.wanted(record, theirs);
-    const gifts = story.catchUp(beaten, trainers);
-    if (gifts.length) {
-      const name = here ? this.name(here) : record.name;
-      this.deps.notify(this.t.news(name, gifts.map((g) => g.boss.name), gifts.flatMap((g) => g.got)));
+
+    let dirty = false;
+    for (const { m, theirs } of here) {
+      const saved = theirs.saved ?? theirs;
+      if (same(m, saved)) continue;
+      Object.assign(m, only(saved));
+      dirty = true;
+    }
+    const held = here.reduce((all, { theirs }) => union(all, theirs), NOTHING);
+    const saved = here.reduce((all, { m }) => union(all, m), NOTHING);
+    // Lo que ya no tiene nadie lo habéis deshecho todos: si alguien lo vence otra vez, es nuevo. Quien falta puede tenerlo aún.
+    const undone = without(record.undone, everyone ? union(saved, without(record.undone, held)) : saved);
+    if (!same(record.undone, undone)) {
+      record.undone = undone;
+      dirty = true;
+    }
+    if (dirty) this.save();
+
+    const { beaten, trainers } = away.reduce((all, m) => union(all, m), without(held, undone));
+    let gifts = story.catchUp(beaten, trainers);
+    for (const { m, theirs } of [...here, ...away.map((m) => ({ m, theirs: m }))]) {
+      const own = gifts.filter((g) => theirs.beaten.includes(g.boss.key));
+      if (own.length) this.deps.notify(this.t.news(this.nameOf(m), own.map((g) => g.boss.name), own.flatMap((g) => g.got)));
+      gifts = gifts.filter((g) => !own.includes(g));
     }
   }
 }

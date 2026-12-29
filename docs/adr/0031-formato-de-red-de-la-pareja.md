@@ -28,7 +28,17 @@ Para la historia en pareja (ADR 0030) dos jugadores tienen que poder emparejarse
 
 **Se guarda en `STORAGE`, por cada partida:** `duo/<historia>-<ID>-<nombre en hexadecimal>.json`, con la pareja, su nombre en la sala y lo último que se sabe de lo que ha vencido (solo crece). Sin `STORAGE`, la pareja dura lo que la sesión.
 
+**La historia se comparte entre hasta ocho, los de una sala llena; los combates siguen siendo de dos.** El `state` gana `group`, opcional: las partidas con las que comparto. `partner` pasa a ser con quién lucho, uno de ellos. `DUO_VERSION` sigue en 1.
+
+- **Invita cualquiera del grupo, y acepta quien entra,** que ve antes quiénes son. Solo entra quien no comparte ya su historia: juntar dos grupos uniría a gente que no lo ha aceptado.
+- **Los demás lo unen solos** cuando están en la sala con él y con alguien que nombra a los dos y al que los dos nombran. Como hace falta que él siga nombrando al grupo, nadie vuelve a meter a quien ha salido, aunque uno que no estaba aún lo tenga en su lista.
+- **Con una app anterior** (su `state` no lleva `group`) solo se puede ser pareja, y se dice quién tiene que actualizar.
+- **En el archivo,** los demás van en `others`, aparte de la pareja: una versión anterior la sigue leyendo.
+
 ## Alternativas consideradas
+
+- **Parejas sueltas en vez de un grupo:** si A va con B y B con C, lo de A llega a C por la partida de B sin que A y C lo sepan.
+- **Que tengan que aceptar todos los del grupo:** con uno desconectado, no podría entrar nadie.
 
 - **Mandar avisos («acabo de vencer a Morti»):** un aviso perdido no vuelve, y haría falta una lista de pendientes en un servidor.
 - **El mismo canal del panel:** una app anterior dejaría de enseñar los datos del amigo hasta su siguiente `FriendState`.
