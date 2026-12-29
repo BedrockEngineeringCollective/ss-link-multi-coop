@@ -202,7 +202,7 @@ export const en: Texts = {
     systemLanguage: 'Same as the system',
     languageNextTime: 'Messages from the open game will change the next time you open a game.',
     theme: 'Theme',
-    themes: { night: 'Night', silver: 'Silver', coal: 'Coal', forest: 'Forest', grape: 'Grape', paper: 'Paper', sky: 'Sky' },
+    themes: { night: 'Night', silver: 'Silver', coal: 'Coal', forest: 'Forest', grape: 'Grape', paper: 'Paper', sky: 'Sky', 'high-contrast': 'High contrast' },
     column: 'Column',
     showColumn: 'Show the column',
     hint: 'Each panel appears when it has something to show. Questions from your partner appear even if you hide the room.',

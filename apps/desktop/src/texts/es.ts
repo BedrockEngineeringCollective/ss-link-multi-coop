@@ -213,7 +213,7 @@ export const es = {
     systemLanguage: 'Como el sistema',
     languageNextTime: 'Los avisos del juego abierto cambiarán la próxima vez que abras un juego.',
     theme: 'Tema',
-    themes: { night: 'Noche', silver: 'Plata', coal: 'Carbón', forest: 'Bosque', grape: 'Uva', paper: 'Papel', sky: 'Cielo' },
+    themes: { night: 'Noche', silver: 'Plata', coal: 'Carbón', forest: 'Bosque', grape: 'Uva', paper: 'Papel', sky: 'Cielo', 'high-contrast': 'Alto contraste' },
     column: 'Columna',
     showColumn: 'Mostrar la columna',
     hint: 'Cada panel sale cuando tiene algo que enseñar. Las preguntas de pareja salen aunque ocultes la sala.',
