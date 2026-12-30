@@ -1,6 +1,6 @@
 # Cómo se juega con ss-link
 
-> Esta es la guía de `ss-link-coop`, una copia no oficial de [ss-link](https://github.com/SamuelFriasNieto/ss-link). Para la app original, usa [su guía](https://github.com/SamuelFriasNieto/ss-link/blob/main/docs/playing.es.md).
+> Esta es la guía de `ss-link-coop`, una copia no oficial de [ss-link](https://github.com/SamuelFriasNieto/ss-link). Para la app original, usa la guía de su repositorio.
 
 ss-link abre tu propio juego de Pokémon en el PC y lo conecta con los de tus amigos por internet. Cada uno juega su partida. Os veis andando por el mapa, podéis hacer la historia juntos y combatir codo con codo o uno contra otro.
 
