@@ -139,7 +139,7 @@ describe('quién puede emparejarse', () => {
     r.add('b', 'Bea', eco).duo.receive = (_from, msg) => void sent.push(msg);
     r.meet();
     await r.tick();
-    expect(sent).toContainEqual({ v: DUO_VERSION, t: 'state', run: lira, partner: null, beaten: ['gym-falkner'], trainers: [], saved: { beaten: [], trainers: [] } });
+    expect(sent).toContainEqual({ v: DUO_VERSION, t: 'state', run: lira, partner: null, group: [], beaten: ['gym-falkner'], trainers: [], saved: { beaten: [], trainers: [] } });
   });
 
   test('sale el botón junto a quien tiene una partida de la misma historia', async () => {
@@ -205,7 +205,7 @@ describe('emparejarse', () => {
     await r.tick();
     expect(b.duo.panel().asked).toBeNull();
     expect(c.duo.view('b')).toEqual({ state: 'none' });
-    expect(c.notices).toEqual(['Bea ya tiene pareja en su partida']);
+    expect(c.notices).toEqual(['Bea ya comparte su historia con alguien: pídele que te invite']);
     expect(a.duo.view('b')).toEqual({ state: 'partner' });
   });
 
@@ -297,7 +297,7 @@ describe('nadie se empareja sin pedirlo o aceptarlo', () => {
     await r.tick(2);
     expect(a.duo.panel().asked).toBeNull();
     expect(c.duo.view('a')).toEqual({ state: 'none' });
-    expect(c.notices).toEqual(['Ana ya tiene pareja en su partida']);
+    expect(c.notices).toEqual(['Ana ya comparte su historia con alguien: pídele que te invite']);
   });
 
   test('si aceptas a otro mientras esperas una respuesta, tu petición se retira', async () => {
@@ -822,4 +822,242 @@ test('una marca en el máximo admitido no invalida el estado siguiente', async (
   const back = r.add('a', 'Ana', lira, a.storage);
   await r.tick();
   expect(back.duo.settings.trainers).toBe(1);
+});
+
+describe('la historia en grupo', () => {
+  const lyra: StoryRun = { story: 'hgss', name: 'Lyra', trainerId: 4 };
+
+  /** Ana y Bea son pareja; Ana invita a Carla, que acepta. */
+  async function group() {
+    const s = await paired();
+    const c = s.r.add('c', 'Carla', kris);
+    s.r.meet();
+    await s.r.tick(2);
+    s.a.duo.ask('c');
+    await s.r.tick();
+    const asked = c.duo.panel().asked;
+    c.duo.answer(true);
+    await s.r.tick(3);
+    return { ...s, c, asked };
+  }
+
+  test('quien ya tiene pareja invita a otro, que ve con quién va a compartir, y todos quedan unidos', async () => {
+    const { a, b, c, asked } = await group();
+    expect(asked).toEqual({ id: 'a', name: 'Ana', group: ['Bea'] });
+    for (const [p, ids] of [[a, ['b', 'c']], [b, ['a', 'c']], [c, ['a', 'b']]] as const)
+      for (const id of ids) expect(p.duo.view(id)?.state).toBe('partner');
+    expect(b.notices).toEqual(['Carla se ha unido a vuestra historia']);
+    expect(c.notices).toEqual([]);
+  });
+
+  test('lo que vence cada uno llega a todos, y se cuenta una vez', async () => {
+    const { r, a, b, c } = await group();
+    c.story.beatenKeys = ['gym-falkner'];
+    b.story.beatenTrainers = [8];
+    await r.tick(3);
+    for (const p of [a, b, c]) expect([p.story.beatenKeys, p.story.beatenTrainers]).toEqual([['gym-falkner'], [8]]);
+    expect(a.notices.filter((n) => n.includes('Pegaso'))).toHaveLength(1);
+    expect(a.notices.at(-1)).toMatch(/^Carla ha vencido a Pegaso/);
+  });
+
+  test('sin aceptar no se une, y el grupo sigue como estaba', async () => {
+    const { r, a, b } = await paired();
+    const c = r.add('c', 'Carla', kris);
+    r.meet();
+    await r.tick(2);
+    a.duo.ask('c');
+    await r.tick();
+    c.duo.answer(false);
+    b.story.beatenKeys = ['gym-falkner'];
+    await r.tick(3);
+    expect(c.duo.panel().partner).toBeNull();
+    expect(c.story.beatenKeys).toEqual([]);
+    expect(a.duo.view('b')).toEqual({ state: 'partner' });
+  });
+
+  test('quien ya está en otro grupo no se puede invitar: nadie une a los demás sin que lo acepten', async () => {
+    const { r, a } = await paired();
+    const c = r.add('c', 'Carla', kris);
+    const d = r.add('d', 'Dani', lyra);
+    r.meet();
+    await r.tick(2);
+    c.duo.ask('d');
+    await r.tick();
+    d.duo.answer(true);
+    await r.tick(3);
+    expect(a.duo.view('c')).toBeNull();
+    c.duo.receive('a', { v: DUO_VERSION, t: 'ask' });
+    expect(c.duo.panel().asked).toBeNull();
+  });
+
+  test('salir avisa a los demás, que siguen juntos, y nadie vuelve a meter a quien sale', async () => {
+    const { r, a, b, c } = await group();
+    a.duo.end();
+    await r.tick(5);
+    await vi.advanceTimersByTimeAsync(15_000);
+    await r.tick(3);
+    expect(a.duo.panel().partner).toBeNull();
+    expect([b.duo.view('c')?.state, c.duo.view('b')?.state]).toEqual(['partner', 'partner']);
+    expect(b.notices.at(-1)).toBe('Ana ha salido del grupo');
+    b.story.beatenKeys = ['gym-falkner'];
+    await r.tick(3);
+    expect(c.story.beatenKeys).toEqual(['gym-falkner']);
+    expect(a.story.beatenKeys).toEqual([]);
+  });
+
+  test('si dos salen mientras no estabas, al volver se avisa una vez de cada uno', async () => {
+    const { r, a, b, c } = await group();
+    r.leave('a');
+    b.duo.end();
+    c.duo.end();
+    await r.tick(2);
+    const a2 = r.add('a2', 'Ana', lira, a.storage);
+    r.meet();
+    await r.tick(5);
+    expect(a2.notices).toEqual(['Bea ha salido del grupo', 'Carla ha deshecho la pareja']);
+    expect(a2.duo.panel().partner).toBeNull();
+  });
+
+  test('quien no estaba cuando entró otro lo conoce al coincidir con quien lo invitó', async () => {
+    const { r, a, b } = await paired();
+    r.leave('b');
+    const c = r.add('c', 'Carla', kris);
+    r.meet();
+    await r.tick(2);
+    a.duo.ask('c');
+    await r.tick();
+    c.duo.answer(true);
+    await r.tick(3);
+    const b2 = r.add('b2', 'Bea', eco, b.storage);
+    r.meet();
+    await r.tick(4);
+    expect([b2.duo.view('c')?.state, c.duo.view('b2')?.state]).toEqual(['partner', 'partner']);
+  });
+
+  test('el grupo se recuerda, y llega lo guardado de quien no está', async () => {
+    const { r, a, b, c } = await group();
+    b.story.beatenTrainers = [8];
+    b.story.save();
+    c.story.beatenTrainers = [9];
+    c.story.save();
+    a.story.free = false;
+    await r.tick(3);
+    const later = room();
+    const a2 = later.add('a2', 'Ana', lira, a.storage);
+    later.meet();
+    await later.tick(3);
+    expect(a2.duo.panel().group).toEqual([{ name: 'Bea', here: false }, { name: 'Carla', here: false }]);
+    expect(a2.story.beatenTrainers).toEqual([8, 9]);
+  });
+
+  test('si nadie guarda, lo vencido no vuelve por ninguno, salgan en el orden que salgan', async () => {
+    const { r, a, b, c } = await group();
+    a.story.beatenTrainers = [8];
+    await r.tick(3);
+    for (const p of [a, b, c]) {
+      p.story.goBack();
+      await r.tick(3);
+    }
+    expect([a, b, c].map((p) => p.story.beatenTrainers)).toEqual([[], [], []]);
+  });
+
+  test('lo deshecho tampoco vuelve por un tercero al que le llega más tarde', async () => {
+    const { r, a, c } = await group();
+    c.story.free = false; // a Carla no le llega todavía
+    a.story.beatenTrainers = [8];
+    await r.tick(3);
+    a.story.goBack();
+    await r.tick(3);
+    c.story.free = true; // ahora se lo da Bea, que no ha guardado
+    await r.tick(3);
+    expect(c.story.beatenTrainers).toEqual([8]);
+    expect(a.story.beatenTrainers).toEqual([]);
+    c.story.save();
+    await r.tick(3);
+    expect(a.story.beatenTrainers).toEqual([8]);
+  });
+
+  test('ni por quien se une después de deshacerlo', async () => {
+    const { r, a, b } = await paired();
+    a.story.beatenTrainers = [8];
+    await r.tick(3);
+    a.story.goBack();
+    await r.tick(3);
+    const c = r.add('c', 'Carla', kris);
+    r.meet();
+    await r.tick(2);
+    b.duo.ask('c');
+    await r.tick();
+    c.duo.answer(true);
+    await r.tick(5);
+    expect(c.story.beatenTrainers).toEqual([8]);
+    expect(a.story.beatenTrainers).toEqual([]);
+  });
+
+  test('tras una desconexión corta de quien aún lo tiene sin guardar, tampoco vuelve', async () => {
+    const { r, a, b, c } = await group();
+    a.story.beatenTrainers = [8];
+    await r.tick(3);
+    r.leave('c');
+    a.story.goBack();
+    await r.tick(3);
+    b.story.goBack();
+    await r.tick(3);
+    const c2 = r.add('c2', 'Carla', kris, c.storage);
+    c2.story.beatenTrainers = [8];
+    r.meet();
+    await r.tick(4);
+    expect([a.story.beatenTrainers, b.story.beatenTrainers]).toEqual([[], []]);
+  });
+
+  test('se lucha con quien se elige, y solo si os elegís los dos', async () => {
+    const { r, a, b, c } = await group();
+    expect([a.duo.partner()?.id, b.duo.partner()?.id, c.duo.partner()]).toEqual(['b', 'a', null]);
+    expect(c.duo.panel().partner).toMatchObject({ name: 'Ana', unpicked: true });
+    a.duo.always = true;
+    a.duo.pick('c');
+    await r.tick(2);
+    expect([a.duo.partner()?.id, b.duo.partner(), c.duo.partner()?.id]).toEqual(['c', null, 'a']);
+    expect(a.duo.always).toBe(false); // era para los combates de Bea
+    expect(a.duo.view('b')).toEqual({ state: 'partner', pick: true });
+    expect(a.duo.view('c')).toEqual({ state: 'partner' });
+  });
+
+  test('la dificultad la cambia cualquiera, y llega a todos', async () => {
+    const { r, a, b, c } = await group();
+    c.duo.configure({ difficulty: 'Hard', bosses: 5, trainers: 5 });
+    await r.tick(3);
+    expect([a, b].map((p) => p.duo.settings.difficulty)).toEqual(['Hard', 'Hard']);
+  });
+
+  test('con una app anterior solo se puede ser pareja, y se dice quién tiene que actualizar', async () => {
+    const { r, a } = await paired();
+    a.duo.peers([{ id: 'b', name: 'Bea' }, { id: 'v', name: 'Vera' }]);
+    a.duo.receive('v', { v: DUO_VERSION, t: 'state', run: kris, partner: null, beaten: [], trainers: [] });
+    expect(a.duo.view('v')).toEqual({ state: 'update', name: 'Vera' });
+    // Y al revés: si es tu pareja quien la tiene, no se puede invitar a nadie más.
+    a.duo.receive('b', { v: DUO_VERSION, t: 'state', run: eco, partner: lira, beaten: [], trainers: [] });
+    a.duo.receive('v', { v: DUO_VERSION, t: 'state', run: kris, partner: null, group: [], beaten: [], trainers: [] });
+    expect(a.duo.view('v')).toEqual({ state: 'update', name: 'Bea' });
+    await r.tick();
+    expect(a.duo.view('b')).toEqual({ state: 'partner' });
+  });
+
+  test('caben ocho, y a un noveno no se le puede invitar', async () => {
+    const { r, a } = await group();
+    for (let i = 0; i < 5; i++) {
+      const p = r.add(`p${i}`, `P${i}`, { story: 'hgss', name: `P${i}`, trainerId: 10 + i });
+      r.meet();
+      await r.tick(2);
+      a.duo.ask(p.id);
+      await r.tick();
+      p.duo.answer(true);
+      await r.tick(3);
+    }
+    expect(a.duo.panel().group).toHaveLength(7);
+    r.add('z', 'Zoe', lyra);
+    r.meet();
+    await r.tick(2);
+    expect(a.duo.view('z')).toBeNull();
+  });
 });

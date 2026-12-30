@@ -19,19 +19,25 @@ export interface FriendView {
   challenge?: { reason: string | null; max: number; double: boolean };
 }
 
-/** La pareja vista desde la línea de un amigo. `none`: se le puede pedir. */
-export type DuoView = { state: 'none' } | { state: 'asking' } | { state: 'partner' };
+/**
+ * La pareja vista desde la línea de un amigo. `none`: se le puede pedir. `pick`: compartís la historia, pero no es con quien
+ * luchas, y se le puede elegir. `update`: no puede entrar en el grupo hasta que `name` actualice su app.
+ */
+export type DuoView = { state: 'none' } | { state: 'asking' } | { state: 'partner'; pick?: true } | { state: 'update'; name: string };
 
 /** La pareja vista desde el panel entero. */
 export interface DuoPanel {
-  /** Quién te está pidiendo ser tu pareja ahora mismo: la ventana lo pregunta con un diálogo. */
-  asked: { id: string; name: string } | null;
+  /** Quién te está pidiendo ser tu pareja ahora mismo: la ventana lo pregunta con un diálogo. `group`: con quién más compartirías. */
+  asked: { id: string; name: string; group?: string[] } | null;
+  /** Con quiénes compartes la historia, si son más de uno. */
+  group?: { name: string; here: boolean }[];
   /**
    * Tu pareja en esta partida, si está en la sala. `noBattles`: por qué no os
    * podéis unir a los combates del otro, si es por algo que dura (ADR 0038). `noWild`: el motor aún no hace salvajes en
-   * pareja con tu juego, así que no se ofrece unirse a los salvajes.
+   * pareja con tu juego, así que no se ofrece unirse a los salvajes. En un grupo es con quien luchas; `unpicked`: aún no te
+   * ha elegido a ti.
    */
-  partner: { name: string; here: boolean; always?: boolean; settings?: DuoSettings; noBattles?: string; joinWild?: boolean; noWild?: true } | null;
+  partner: { name: string; here: boolean; always?: boolean; settings?: DuoSettings; noBattles?: string; joinWild?: boolean; noWild?: true; unpicked?: true } | null;
   /**
    * Los sitios en los que hay que entrar y volver a salir para que siga la historia, si algo recibido espera allí
    * (`Story.pending`). Puede haberlos sin pareja.
@@ -88,6 +94,8 @@ export type FriendPanelRequest =
   | { t: 'duo-cancel' }
   | { t: 'duo-answer'; yes: boolean }
   | { t: 'duo-end' }
+  /** Con quién del grupo luchar. */
+  | { t: 'duo-pick'; id: string }
   /** Ajustes compartidos para los siguientes combates. */
   | { t: 'duo-settings'; settings: DuoSettings }
   /** Ajustes propios para los siguientes combates a solas. */

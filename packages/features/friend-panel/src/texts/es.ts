@@ -39,6 +39,13 @@ export const es = {
     end: 'Deshacer pareja',
     waiting: (name: string) => `Esperando a que ${name} conteste…`,
     tag: 'tu pareja',
+    inGroup: 'en tu grupo',
+    pick: 'Combatir juntos',
+    leave: 'Salir del grupo',
+    leaving: '¿Salir del grupo?',
+    absentMember: (name: string, why: string) => `En tu grupo: ${name} · ${why}`,
+    unpicked: (name: string) => `Para combatir juntos, ${name} también tiene que elegirte: con «Combatir juntos», en tu nombre.`,
+    update: (name: string) => `Para hacer la historia en grupo, ${name} tiene que actualizar la app.`,
     partner: 'tu pareja',
     absent: (name: string, why: string) => `Tu pareja en esta partida: ${name} · ${why}`,
     otherGeneration: 'juega a otra generación',
@@ -49,6 +56,8 @@ export const es = {
       who: (name: string) => `${name} quiere hacer la historia contigo en esta partida.`,
       bosses: 'Lo que gane cada uno contra un jefe contará en la partida del otro.',
       trainers: 'Los entrenadores que venza cada uno contarán en la partida del otro.',
+      /** Con un grupo: con quién más se comparte. */
+      group: (names: readonly string[]) => `También la compartirás con ${list(names)}. Lo que recibas y guardes no se puede deshacer.`,
     },
     ending: {
       title: (name: string) => `¿Deshacer la pareja con ${name}?`,
@@ -58,8 +67,10 @@ export const es = {
     },
     /** Notificaciones. */
     declined: (name: string) => `${name} no ha aceptado`,
-    taken: (name: string) => `${name} ya tiene pareja en su partida`,
+    taken: (name: string) => `${name} ya comparte su historia con alguien: pídele que te invite`,
+    joined: (name: string) => `${name} se ha unido a vuestra historia`,
     ended: (name: string) => `${name} ha deshecho la pareja`,
+    leftGroup: (name: string) => `${name} ha salido del grupo`,
     settingsChanged: (name: string) => `${name} ha cambiado los ajustes del próximo combate en pareja.`,
     /** `bosses`: los jefes que ha vencido; `got`: lo que te llega por ello. */
     news: (name: string, bosses: readonly string[], got: readonly string[]) =>

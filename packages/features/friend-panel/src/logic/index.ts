@@ -328,6 +328,7 @@ export const friendPanelLogic: FeaturePlugin = {
         else if (r.t === 'duo-settings' && supportsSettings()) duo.configure(r.settings);
         else if (r.t === 'solo-settings' && supportsSolo()) solo.configure(r.settings);
         else if (r.t === 'duo-end') duo.end();
+        else if (r.t === 'duo-pick' && typeof r.id === 'string' && !battles.occupied()) duo.pick(r.id);
         else if (r.t === 'battle-answer' && typeof r.yes === 'boolean') battles.answer(r.yes, r.always === true);
         else if (r.t === 'battle-ask-first') duo.always = false;
         else if (r.t === 'wild-join' && typeof r.on === 'boolean') duo.joinWild = r.on;

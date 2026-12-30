@@ -114,6 +114,13 @@ What you should know:
 - Sometimes you have to go into a place and come back out for the story to continue. The app tells you which one.
 - **End partnership** stops the sharing. You keep what you already have.
 
+### Play the story as a group
+
+Up to eight of you can share it. Once you have a partner, click another friend in the room and then **Partner up**: if they accept, they share the story with everyone in the group. It has to be someone who isn't already sharing theirs, and you all need the latest version of the app.
+
+- Battles are still for two. To change who you battle with, click someone in the group and then **Battle together**. You both have to choose each other.
+- **Leave group** only takes you out. The others stay together.
+
 ### Battles with your partner
 
 When a Trainer challenges one of you, the other sees **Do you want to join?**, wherever they are. If they click **Join**, it's a double battle: you each bring your first three Pokémon able to battle, and you each control your own.

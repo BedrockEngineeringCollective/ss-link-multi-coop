@@ -114,6 +114,13 @@ Lo que conviene saber:
 - A veces hay que entrar en un sitio y volver a salir para que siga la historia. La app te dice en cuál.
 - **Deshacer pareja** deja de compartir. Lo que ya tienes se queda.
 
+### Haced la historia en grupo
+
+Podéis ser hasta ocho. Cuando ya tienes pareja, pulsa a otro amigo de la sala y luego **Emparejar**: si acepta, comparte la historia con todos los del grupo. Tiene que ser alguien que no la comparta ya con otros, y todos necesitáis la última versión de la app.
+
+- Los combates siguen siendo de dos. Para cambiar de compañero, pulsa a alguien del grupo y luego **Combatir juntos**. Tenéis que elegiros los dos.
+- **Salir del grupo** solo te saca a ti. Los demás siguen juntos.
+
 ### Combates con tu pareja
 
 Cuando un entrenador reta a uno, al otro le sale **¿Te unes?**, esté donde esté. Si pulsa **Unirme**, es un combate doble: cada uno lleva a sus tres primeros Pokémon que puedan luchar y maneja solo los suyos.

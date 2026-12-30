@@ -7,6 +7,9 @@ import { isLanguage } from '../language';
 export const DUO_CHANNEL = 'friend-panel.duo';
 export const DUO_VERSION = 1;
 
+/** Cuántos caben en un grupo sin contarte: los demás de una sala llena (ADR 0014). */
+export const GROUP_MAX = 7;
+
 /** Los jefes y los entrenadores corrientes vencidos. */
 export interface DuoProgress {
   beaten: string[];
@@ -17,9 +20,10 @@ export type DuoMsg =
   /**
    * Mi partida (null sin partida de una historia que se pueda compartir), mi pareja en ella, y los jefes y los
    * entrenadores corrientes que he vencido (ADR 0033: una app anterior no manda estos, y no los entiende). `saved`: los
-   * que tengo guardados en la partida (ADR 0043); no va si no se sabe, y una app anterior no lo manda.
+   * que tengo guardados en la partida (ADR 0043); no va si no se sabe, y una app anterior no lo manda. `group`: con quiénes
+   * comparto la historia, y entonces `partner` es con quién lucho; sin él es una app anterior, que solo tiene pareja.
    */
-  | ({ v: typeof DUO_VERSION; t: 'state'; run: WireRun | null; partner: WireRun | null; saved?: DuoProgress; settings?: SettingsEdit } & DuoProgress)
+  | ({ v: typeof DUO_VERSION; t: 'state'; run: WireRun | null; partner: WireRun | null; group?: WireRun[]; saved?: DuoProgress; settings?: SettingsEdit } & DuoProgress)
   /** ¿Hacemos la historia en pareja? Con la partida que dice mi último `state`. */
   | { v: typeof DUO_VERSION; t: 'ask' }
   /** Retiro la petición. */
@@ -61,6 +65,13 @@ export function parseProgress(x: unknown): DuoProgress | null {
   return beaten && trainers && { beaten, trainers };
 }
 
+/** Las partidas de un grupo, o null si algo no cuadra. */
+function parseGroup(x: unknown): WireRun[] | null {
+  if (!Array.isArray(x) || x.length > GROUP_MAX) return null;
+  const runs = x.map(parseWireRun);
+  return runs.every((r) => r !== null) ? runs : null;
+}
+
 /** Un mensaje de la pareja que llega de otro jugador, con solo los campos conocidos, o null si algo no cuadra. */
 export function parseDuoMsg(x: unknown): DuoMsg | null {
   if (!isObj(x) || x.v !== DUO_VERSION) return null;
@@ -68,13 +79,14 @@ export function parseDuoMsg(x: unknown): DuoMsg | null {
   switch (x.t) {
     case 'state': {
       const settings = x.settings === undefined ? undefined : parseEdit(x.settings);
-      if (settings === null) return null;
+      const group = x.group === undefined ? undefined : parseGroup(x.group);
+      if (settings === null || group === null) return null;
       const run = runOrNull(x.run);
       const partner = runOrNull(x.partner);
       const won = parseProgress({ beaten: x.beaten, trainers: x.trainers === undefined ? [] : x.trainers });
       const saved = x.saved === undefined ? undefined : parseProgress(x.saved);
       if (run === undefined || partner === undefined || won === null || saved === null) return null;
-      return { v, t: 'state', run, partner, ...won, ...(settings ? { settings } : {}), ...(saved ? { saved } : {}) };
+      return { v, t: 'state', run, partner, ...(group ? { group } : {}), ...won, ...(settings ? { settings } : {}), ...(saved ? { saved } : {}) };
     }
     case 'ask':
     case 'cancel':
