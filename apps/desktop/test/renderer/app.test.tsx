@@ -34,7 +34,7 @@ beforeEach(() => {
     appInfo: async () => ({ version: '0.2.0', roomsUrl, joinRoom, speed: null }),
     onUpdateReady: (cb) => void (updateReady = cb),
     openUpdateNews: async () => {},
-    openDiscord: async () => {},
+    openReport: async () => {},
     restartToUpdate: async () => {},
     reportFailure: () => {},
   };

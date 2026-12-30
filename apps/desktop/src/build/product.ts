@@ -11,12 +11,13 @@ export interface Product {
   readonly feedUrl: string;
 }
 
-const REPO = 'https://github.com/SamuelFriasNieto/ss-link';
+// Copia no oficial de https://github.com/SamuelFriasNieto/ss-link: identidad propia, para no instalarse encima de la original ni recibir sus versiones.
+const REPO = 'https://github.com/BedrockEngineeringCollective/ss-link-multi-coop';
 
 /** No cambies `id`, `name` ni `feedUrl`: las apps ya instaladas dejarían de actualizarse (y de encontrar sus partidas). */
 export const PRODUCT: Product = {
-  id: 'sslink',
-  name: 'ss-link',
+  id: 'sslinkcoop',
+  name: 'ss-link-coop',
   repoUrl: REPO,
   feedUrl: `${REPO}/releases/latest/download`, // GitHub lleva a la última versión publicada; los borradores no cuentan
 };

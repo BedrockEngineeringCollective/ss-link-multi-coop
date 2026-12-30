@@ -94,7 +94,7 @@ const [appDir] = await packager({
   asar: false,
   extraResource: [cores, licenses],
   icon,
-  appCopyright: 'ss-link, GPL-3.0-or-later',
+  appCopyright: 'ss-link-coop, unofficial fork of ss-link, GPL-3.0-or-later',
   win32metadata: { CompanyName: product.name, ProductName: product.name, FileDescription: product.name },
   quiet: true,
 });

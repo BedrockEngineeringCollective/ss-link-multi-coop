@@ -26,6 +26,7 @@ test('el aviso de licencias dice qué núcleo exacto va dentro y dónde está el
   const source = 'Sin modificar. Código fuente: https://github.com/JesseTG/melonds-ds/tree/v1.4.0';
   const text = notices({ version: '0.3.0', repoUrl: 'https://github.com/yo/ss-link', cores: [{ name: 'melonDS DS', version: '1.4.0', source, license: 'GNU GPL, versión 3 o posterior', licenseFile: 'melondsds-LICENSE.txt' }] });
   expect(text).toContain('https://github.com/yo/ss-link/tree/v0.3.0');
+  expect(text).toContain('Copia no oficial y modificada de ss-link, de SamuelFriasNieto');
   expect(text).toContain('melonDS DS 1.4.0');
   expect(text).toContain(source);
   expect(text).toContain('GPL');

@@ -270,7 +270,10 @@ export function Selector({ api, play, locale }: { api: LibraryApi; play: (path: 
           </div>
         )
       )}
-      <b className="brand">ss-link</b>
+      <div className="brand">
+        <b>ss-link-coop</b>
+        <small className="muted">{t.fork}</small>
+      </div>
       {loaded && (
         <fieldset disabled={busy}>
           <div className="home-page">

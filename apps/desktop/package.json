@@ -1,6 +1,6 @@
 {
   "name": "@ss-link/desktop",
-  "productName": "ss-link",
+  "productName": "ss-link-coop",
   "version": "0.15.0",
   "description": "Juega a juegos de consola con amigos por internet",
   "private": true,

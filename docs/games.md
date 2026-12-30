@@ -17,7 +17,7 @@ Look for your game and its language before you download [ss-link](playing.md).
 | Pokémon Y | ✅ Tested | ✅ Tested | ✅ Tested |
 
 - ✅ **Tested**: we've played it with ss-link.
-- 🟡 **Should work**: the app is made for every language of these games, but we haven't tested this one thoroughly. If you try it, [tell us how it went](https://github.com/SamuelFriasNieto/ss-link/issues/new?template=he-probado-mi-version.yml).
+- 🟡 **Should work**: the app is made for every language of these games, but we haven't tested this one thoroughly. If you try it, [tell us how it went](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/issues/new?template=he-probado-mi-version.yml).
 
 You and your friends can play in different languages. To know which games can meet in the same room, look at [the guide](playing.md#which-games-can-meet).
 
@@ -32,7 +32,7 @@ They are the newest games in ss-link, and [some things are still missing](playin
 
 ### Other games
 
-Any other game, such as Black 2, White 2, Omega Ruby or Alpha Sapphire, doesn't work yet: the app says it isn't supported and doesn't open it. If you'd like one, tell us on [Discord](https://ss-link-app.vercel.app/discord).
+Any other game, such as Black 2, White 2, Omega Ruby or Alpha Sapphire, doesn't work yet: the app says it isn't supported and doesn't open it. If you'd like one, ask [the original project](https://github.com/SamuelFriasNieto/ss-link).
 
 ## Which ROM you need
 

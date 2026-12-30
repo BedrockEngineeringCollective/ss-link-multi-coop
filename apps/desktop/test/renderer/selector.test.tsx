@@ -29,6 +29,10 @@ function show(entries: RomRow[] = []) {
 }
 const click = async (text: string) => fireEvent.click(await screen.findByText(text));
 
+test('la portada dice que es una copia no oficial y de quién es la original', async () => {
+  show();
+  expect(await screen.findByText('Copia no oficial de ss-link, de SamuelFriasNieto')).toBeTruthy();
+});
 test('primera vez, abrir archivo y jugar', async () => {
   const { play } = show();
   await click('Abrir una ROM');

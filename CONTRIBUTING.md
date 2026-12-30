@@ -1,5 +1,7 @@
 # Contributing to ss-link
 
+> This is the guide of [the original project](https://github.com/SamuelFriasNieto/ss-link), and its links go there. This repository is an unofficial fork, a personal experiment: see the [README](README.md).
+
 Thanks for stopping by. You don't need to know the project, or even how to code.
 
 **Write in English or Spanish, whichever you prefer:** issues, pull requests, code comments and test names. The internal docs and the existing comments are in Spanish. If something is unclear, just ask.

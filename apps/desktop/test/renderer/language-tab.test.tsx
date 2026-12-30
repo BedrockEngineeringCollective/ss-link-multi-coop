@@ -6,7 +6,7 @@ import { App } from '../../src/renderer/App';
 import { engineArrives, sessionOf, stubBrowser } from './fake-engine';
 
 let autoload: (path: string) => void;
-const openDiscord = vi.fn(async () => {});
+const openReport = vi.fn(async () => {});
 const setLanguage = vi.fn(async (choice: 'es' | 'en' | null) => ({ choice, locale: choice ?? ('es' as const) }));
 beforeEach(() => {
   window.localStorage.clear();
@@ -23,7 +23,7 @@ beforeEach(() => {
     appInfo: async () => ({ version: '1', roomsUrl: null, joinRoom: null, speed: null }),
     onUpdateReady: () => {},
     openUpdateNews: async () => {},
-    openDiscord,
+    openReport,
     restartToUpdate: async () => {},
     reportFailure: () => {},
   } satisfies SslinkApi;
@@ -67,8 +67,8 @@ test('con un juego abierto en otro idioma, dice que sus avisos cambian al abrir 
   expect(screen.getByText(/the next time you open a game/)).toBeTruthy();
   fireEvent.click(screen.getByRole('tab', { name: 'Diagnostics' }));
   expect(screen.getByText('Pokémon Diamond (Spain) (unverified) (IPGS)')).toBeTruthy();
-  click('Report a bug on Discord');
-  expect(openDiscord).toHaveBeenCalledOnce();
+  click('Report a bug on GitHub');
+  expect(openReport).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('tab', { name: 'Appearance' }));
   await pick('es');
   expect(screen.queryByText(/próxima vez que abras un juego/)).toBeNull();

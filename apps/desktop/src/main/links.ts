@@ -1,2 +1,4 @@
-/** El Discord, por la redirección de la web (`apps/site/src/vercel.json`): si la invitación cambia, las apps instaladas siguen llegando. */
-export const DISCORD_URL = 'https://ss-link-app.vercel.app/discord';
+import { PRODUCT } from '../build/product';
+
+/** Donde se cuentan los fallos: los de esta copia no son del proyecto original. */
+export const REPORT_URL = `${PRODUCT.repoUrl}/issues/new/choose`;

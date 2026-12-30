@@ -2828,6 +2828,12 @@ main.home {
   font-size: 18px;
 }
 
+.brand small {
+  display: block;
+  font-size: 12px;
+  letter-spacing: normal;
+}
+
 .home-picture {
   position: absolute;
   inset: 0;
