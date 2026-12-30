@@ -38,7 +38,8 @@ export interface PackedCore {
 
 export function notices(o: { version: string; repoUrl: string; cores: readonly PackedCore[] }): string {
   return [
-    `ss-link ${o.version}`,
+    `ss-link-coop ${o.version}`,
+    'Copia no oficial y modificada de ss-link, de SamuelFriasNieto: https://github.com/SamuelFriasNieto/ss-link',
     'Licencia: GNU GPL, versión 3 o posterior (ss-link-LICENSE.txt).',
     `Código fuente: ${o.repoUrl}/tree/v${o.version}`,
     '',

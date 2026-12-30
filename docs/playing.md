@@ -18,7 +18,7 @@ A controller is optional. If you want to play with friends, each of them needs t
 
 ## Install
 
-1. Download [ss-link-coop-Setup.exe](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/releases) and open it.
+1. Download `ss-link-coop-Setup.exe` from [this fork's releases](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/releases), if there is one, and open it.
 2. Windows warns you that it doesn't know the publisher, because the app isn't digitally signed yet. Click **More info** and then **Run anyway**.
 3. The app installs and opens by itself. You'll also find it on the desktop and in the Start menu.
 

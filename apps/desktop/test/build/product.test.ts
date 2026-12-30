@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { PRODUCT, TEST_PRODUCT } from '../../src/build/product';
 
@@ -20,4 +21,8 @@ test('no comparte nada con la app original: ni instalación, ni partidas, ni act
   expect(PRODUCT.id).not.toBe('sslink');
   expect(PRODUCT.name).not.toBe('ss-link');
   expect(PRODUCT.feedUrl).not.toContain('SamuelFriasNieto');
+});
+
+test('ejecutada desde el código usa la misma carpeta de datos que la instalada, no la de la original', () => {
+  expect(JSON.parse(readFileSync('package.json', 'utf8')).productName).toBe(PRODUCT.name);
 });

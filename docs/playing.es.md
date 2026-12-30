@@ -18,7 +18,7 @@ El mando es opcional. Si quieres jugar con amigos, cada uno necesita también la
 
 ## Instalar
 
-1. Descarga [ss-link-coop-Setup.exe](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/releases) y ábrelo.
+1. Descarga `ss-link-coop-Setup.exe` de [las versiones de esta copia](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/releases), si hay alguna, y ábrelo.
 2. Windows avisa de que no conoce al editor, porque la app aún no lleva firma digital. Pulsa **Más información** y luego **Ejecutar de todas formas**.
 3. La app se instala y se abre sola. También la tienes en el escritorio y en el menú Inicio.
 
