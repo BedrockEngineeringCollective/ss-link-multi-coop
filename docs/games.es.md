@@ -17,7 +17,7 @@ Busca tu juego y su idioma antes de descargar [ss-link](playing.es.md).
 | Pokémon Y | ✅ Probado | ✅ Probado | ✅ Probado |
 
 - ✅ **Probado**: lo hemos jugado con ss-link.
-- 🟡 **Debería ir**: la app está hecha para todos los idiomas de estos juegos, pero este no lo hemos probado a fondo. Si lo pruebas, [cuéntanos qué tal](https://github.com/SamuelFriasNieto/ss-link/issues/new?template=he-probado-mi-version.yml).
+- 🟡 **Debería ir**: la app está hecha para todos los idiomas de estos juegos, pero este no lo hemos probado a fondo. Si lo pruebas, [cuéntanos qué tal](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/issues/new?template=he-probado-mi-version.yml).
 
 Tú y tus amigos podéis jugar en idiomas distintos. Para saber qué juegos se encuentran en la misma sala, mira [la guía](playing.es.md#qué-juegos-se-encuentran).
 
@@ -32,7 +32,7 @@ Son los juegos más nuevos en ss-link, y [aún faltan algunas cosas](playing.es.
 
 ### Otros juegos
 
-Los demás, como Negro 2, Blanco 2, Rubí Omega o Zafiro Alfa, todavía no funcionan: la app dice que no son compatibles y no los abre. Si te gustaría alguno, dínoslo en [Discord](https://ss-link-app.vercel.app/discord).
+Los demás, como Negro 2, Blanco 2, Rubí Omega o Zafiro Alfa, todavía no funcionan: la app dice que no son compatibles y no los abre. Si te gustaría alguno, pídeselo al [proyecto original](https://github.com/SamuelFriasNieto/ss-link).
 
 ## Qué ROM necesitas
 

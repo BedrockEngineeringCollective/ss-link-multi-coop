@@ -1,5 +1,7 @@
 # Cómo se juega con ss-link
 
+> Esta es la guía de `ss-link-coop`, una copia no oficial de [ss-link](https://github.com/SamuelFriasNieto/ss-link). Para la app original, usa [su guía](https://github.com/SamuelFriasNieto/ss-link/blob/main/docs/playing.es.md).
+
 ss-link abre tu propio juego de Pokémon en el PC y lo conecta con los de tus amigos por internet. Cada uno juega su partida. Os veis andando por el mapa, podéis hacer la historia juntos y combatir codo con codo o uno contra otro.
 
 Esta guía empieza desde cero. Si solo quieres ponerte a jugar, lee hasta [Juega con un amigo](#juega-con-un-amigo) y vuelve cuando te haga falta lo demás.
@@ -16,7 +18,7 @@ El mando es opcional. Si quieres jugar con amigos, cada uno necesita también la
 
 ## Instalar
 
-1. Descarga [ss-link-Setup.exe](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe) y ábrelo.
+1. Descarga [ss-link-coop-Setup.exe](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/releases) y ábrelo.
 2. Windows avisa de que no conoce al editor, porque la app aún no lleva firma digital. Pulsa **Más información** y luego **Ejecutar de todas formas**.
 3. La app se instala y se abre sola. También la tienes en el escritorio y en el menú Inicio.
 
@@ -30,7 +32,7 @@ Si no te sale **Ejecutar de todas formas**, tienes activado el *Control intelige
 
 Las versiones nuevas se descargan solas. Cuando hay una lista, la app te avisa, y la usa la próxima vez que la abras o al momento con **Reiniciar ahora**. Guarda antes dentro del juego: lo que no hayas guardado ahí se pierde, igual que al apagar la consola.
 
-Para desinstalarla, ve a Configuración → Aplicaciones en Windows. Tus partidas se quedan en `%APPDATA%\ss-link\`. Puede que queden archivos de la app en `%LOCALAPPDATA%\sslink\`: esa carpeta la puedes borrar, porque no tiene partidas.
+Para desinstalarla, ve a Configuración → Aplicaciones en Windows. Tus partidas se quedan en `%APPDATA%\ss-link-coop\`. Puede que queden archivos de la app en `%LOCALAPPDATA%\sslinkcoop\`: esa carpeta la puedes borrar, porque no tiene partidas.
 
 ## Abre tu juego
 
@@ -229,7 +231,7 @@ Los estados no sustituyen a guardar dentro del juego. Cargar uno no toca tu part
 
 ### Recuperar una partida anterior
 
-Tus partidas están en `%APPDATA%\ss-link\saves\`. La primera vez que guardas en cada sesión, la app deja una copia de la anterior, que acaba en `.sav.bak`. Si guardas después de cargar un estado, también se queda la que tenías, que acaba en `.sav.estado.bak`. Solo hay una de cada.
+Tus partidas están en `%APPDATA%\ss-link-coop\saves\`. La primera vez que guardas en cada sesión, la app deja una copia de la anterior, que acaba en `.sav.bak`. Si guardas después de cargar un estado, también se queda la que tenías, que acaba en `.sav.estado.bak`. Solo hay una de cada.
 
 Para volver a esa copia:
 
@@ -300,11 +302,11 @@ Lo que cambia:
 - **No puedo entrar en la sala.** Revisa el código. Si la app dice que es demasiado antigua, ciérrala y vuelve a abrirla para que se actualice.
 - **El juego va lento.** Baja la velocidad, y la resolución en **Ajustes → Vídeo**.
 - **No me funciona el mando.** Pulsa uno de sus botones con la app delante, y mira **Ajustes → Controles**.
-- **Un juego de DS no arranca.** La app no necesita la BIOS de la consola, pero si tienes la tuya, prueba a copiar `bios7.bin`, `bios9.bin` y `firmware.bin` en `%APPDATA%\ss-link\system\`.
+- **Un juego de DS no arranca.** La app no necesita la BIOS de la consola, pero si tienes la tuya, prueba a copiar `bios7.bin`, `bios9.bin` y `firmware.bin` en `%APPDATA%\ss-link-coop\system\`.
 - **He perdido parte de la partida.** Mira [cómo recuperar una anterior](#recuperar-una-partida-anterior).
 
 ### Cuéntanoslo
 
-Dínoslo en [Discord](https://ss-link-app.vercel.app/discord) o con [un formulario de GitHub](https://github.com/SamuelFriasNieto/ss-link/issues/new/choose). Incluye lo que te da **Ajustes → Diagnóstico → Copiar**: dice qué juego y qué versión tienes, y nada personal. No compartas ROMs ni partidas.
+Dínoslo con [un formulario de GitHub](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/issues/new/choose). Incluye lo que te da **Ajustes → Diagnóstico → Copiar**: dice qué juego y qué versión tienes, y nada personal. No compartas ROMs ni partidas.
 
-La app también envía avisos anónimos de qué juegos se abren y qué falla. [Esto es exactamente lo que envía](../README.md#what-the-app-sends) (en inglés).
+Esta copia no envía estadísticas ni errores. [Esto es lo que recibe el servidor de salas](../README.md#what-the-app-sends) (en inglés).

@@ -42,8 +42,8 @@ export interface SslinkApi {
   onUpdateReady(cb: (version: string) => void): void;
   /** Abre en el navegador la página de la versión lista (la dirección la pone el proceso principal). */
   openUpdateNews(): Promise<void>;
-  /** Abre en el navegador la invitación al Discord, donde se cuentan los fallos. */
-  openDiscord(): Promise<void>;
+  /** Abre en el navegador el formulario donde se cuentan los fallos. */
+  openReport(): Promise<void>;
   /** Guarda la partida, cierra y abre la versión nueva. Con un juego abierto, antes pregunta. */
   restartToUpdate(): Promise<void>;
   /** Un error de la ventana, para las estadísticas (ADR 0079). */
@@ -68,7 +68,7 @@ const api: SslinkApi = {
   appInfo: () => ipcRenderer.invoke('app-info'),
   onUpdateReady: (cb) => void ipcRenderer.on('update-ready', (_e, version: string) => cb(version)),
   openUpdateNews: () => ipcRenderer.invoke('update-news'),
-  openDiscord: () => ipcRenderer.invoke('open-discord'),
+  openReport: () => ipcRenderer.invoke('open-report'),
   restartToUpdate: () => ipcRenderer.invoke('update-restart'),
   reportFailure: (failure) => ipcRenderer.send('failure', failure),
 };

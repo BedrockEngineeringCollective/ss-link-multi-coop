@@ -3,6 +3,7 @@
 - Fecha: 2026-12-12
 - Precisado por 0017: release-please mantiene un PR de versión; al unirlo crea la etiqueta y el borrador, y la publicación sube el instalador y lo publica, sin pasos a mano.
 - Precisado por 0032: el núcleo fijado puede ser uno propio, compilado y publicado desde este repositorio.
+- Precisado en esta copia no oficial: tiene su propia identidad (`sslinkcoop`, `ss-link-coop`) y sus versiones salen de su repositorio. Con la del proyecto original se instalaría encima, usaría sus partidas y la siguiente versión de él la sustituiría.
 
 ## Contexto
 

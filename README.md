@@ -1,10 +1,17 @@
-# ss-link
+# ss-link-coop
+
+> [!IMPORTANT]
+> **This is an unofficial fork of [ss-link](https://github.com/SamuelFriasNieto/ss-link), created by [SamuelFriasNieto](https://github.com/SamuelFriasNieto).** It's my own side project and experiment, and anyone who's curious is welcome to look. It isn't meant to replace or compete with the original, and it isn't endorsed by its author.
+>
+> **Looking for ss-link? Use [the original](https://github.com/SamuelFriasNieto/ss-link).** All credit for the app goes to its author and contributors. Please don't report problems with this fork to them: [open an issue here](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/issues) instead.
+
+**What's different here:** up to eight players can share the story as a group, instead of two. Battles are still for two. It installs as `ss-link-coop`, next to the original, with its own saves.
 
 **Two saves. One shared world.** ss-link connects your DS Pokémon game with your friends' over the internet. Everyone plays their own save, you see each other on the map, and you battle side by side.
 
 [![Two ss-link windows, Leo's and Ana's, showing the same moment in both games](https://ss-link-app.vercel.app/media/share.jpg)](https://ss-link-app.vercel.app/)
 
-**[See it in action](https://ss-link-app.vercel.app/)** · **[Download for Windows](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe)** · **[How to play](docs/playing.md)** · **[Supported games](docs/games.md)** · **[Discord](https://ss-link-app.vercel.app/discord)**
+**[See the original in action](https://ss-link-app.vercel.app/)** · **[Downloads of this fork](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/releases)** · **[How to play](docs/playing.md)** · **[Supported games](docs/games.md)**
 
 - **See each other on the map.** Join the same room with a code, up to eight players, and your friends walk around in your game.
 - **Battle together.** When a trainer challenges your partner, you can jump in and fight the battle as a team. You can also battle each other.
@@ -22,7 +29,7 @@ It works with Pokémon HeartGold, SoulSilver, Platinum, Diamond, Pearl, Black an
 
 For 64-bit Windows 10 or 11. All you need is your own ROM. Pokémon X and Y also need a graphics card, or integrated graphics, with Vulkan 1.1 and up-to-date drivers.
 
-1. Download `ss-link-Setup.exe` from the [latest release](https://github.com/SamuelFriasNieto/ss-link/releases/latest) and open it.
+1. Download `ss-link-coop-Setup.exe` from [this fork's releases](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/releases), if there is one, and open it. For the original app, go to [its releases](https://github.com/SamuelFriasNieto/ss-link/releases/latest).
 2. Windows warns you that it doesn't know the publisher, because the app isn't digitally signed: click **More info → Run anyway**.
 3. The app installs and opens by itself. You'll find it on the desktop and in the Start menu.
 
@@ -30,17 +37,15 @@ The guide explains [what to do if Windows blocks it](docs/playing.md#if-windows-
 
 ## What the app sends
 
-Each time you open a game, the installed app sends an anonymous notice to [PostHog](https://posthog.com), on servers in the EU, so we know how many people play and which games. It says which game it is, the app version and whether it's the first one that day. It has no name and no identifier that could tell one player from another, your IP address isn't stored, and nothing from your ROM or your save is sent.
-
-If something goes wrong, the app also sends the error and which part of our code it happened in, or what didn't work (for example, a feature that isn't available in that game, or a file it couldn't open, without saying which), with the game and the app version. It removes file paths, the names of your games and saves, and your Windows user name from the error first.
-
-The rooms server only reports how many players and rooms there are and how busy it is, never codes, names or messages. There is no setting to turn this off. An app you build yourself sends nothing.
+This fork sends no statistics and no error reports. Online rooms use the original project's room server, which passes your name, chat and game data (team, place and story progress) between the players in the room. It only reports how many players and rooms there are and how busy it is, never codes, names or messages.
 
 ## Found a bug?
 
-ss-link is in open beta, so expect some. Tell us on [Discord](https://ss-link-app.vercel.app/discord) or with [a GitHub form](https://github.com/SamuelFriasNieto/ss-link/issues/new/choose), and include what **Settings → Diagnostics → Copy** gives you. Don't share ROMs or saves.
+Tell us with [a GitHub form in this repository](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/issues/new/choose), and include what **Settings → Diagnostics → Copy** gives you. Please don't report it to the original project unless it also happens there. Don't share ROMs or saves.
 
 ## Contribute
+
+If you want to help ss-link, please contribute to [the original project](https://github.com/SamuelFriasNieto/ss-link). This is its guide:
 
 Every bit helps: testing your version of the game, translating or coding. [`CONTRIBUTING.md`](CONTRIBUTING.md) explains how to start, and there are [small tasks for your first contribution](https://github.com/SamuelFriasNieto/ss-link/issues?q=is%3Aopen+label%3A%22good+first+issue%22). You can write in English or Spanish.
 

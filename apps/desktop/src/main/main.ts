@@ -12,7 +12,7 @@ import { cover } from './covers';
 import { Closing } from './closing';
 import { Language } from './language';
 import { devOptions, half, pressMs } from './dev-options';
-import { DISCORD_URL } from './links';
+import { REPORT_URL } from './links';
 import { crash, isFailure, toFailure, watchConsole, type Problem } from '../failure';
 import { pluginsFor, romExtensions } from '../plugins';
 import { desktopLibrary } from './library-file';
@@ -115,7 +115,7 @@ function createWindow(): BrowserWindow {
     width: 1280,
     height: 860,
     ...(dev.side && half(screen.getPrimaryDisplay().workArea, dev.side)),
-    title: 'ss-link',
+    title: 'ss-link-coop',
     backgroundColor: '#15171c',
     webPreferences: {
       preload: join(__dirname, 'preload.js'),
@@ -264,7 +264,7 @@ function run(): void {
   // Cerrar la ventana: primero el motor guarda la partida y para; después se cierra.
   const closing = new Closing((changing) => supervisor.stop(3000, changing), locale);
   ipcMain.handle('change-game', () => closing.changeGame());
-  ipcMain.handle('open-discord', () => shell.openExternal(DISCORD_URL));
+  ipcMain.handle('open-report', () => shell.openExternal(REPORT_URL));
   win.on('close', (e) => {
     if (closing.done) return;
     e.preventDefault();
@@ -332,7 +332,7 @@ function run(): void {
 async function confirmRestart(win: BrowserWindow, t: Texts): Promise<boolean> {
   const { response } = await dialog.showMessageBox(win, {
     type: 'question',
-    title: 'ss-link',
+    title: 'ss-link-coop',
     message: t.update.question,
     detail: t.update.detail,
     buttons: [t.restartNow, t.cancel],

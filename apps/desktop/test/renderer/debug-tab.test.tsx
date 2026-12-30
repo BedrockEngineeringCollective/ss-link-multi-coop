@@ -95,16 +95,16 @@ describe('pestaña Diagnóstico', () => {
 });
 
 test.each([
-  ['es', /cuál es, la versión de la app y si es el primero del día\. Si algo va mal: el error/],
-  ['en', /which one it is, the app version and whether it's the first one that day\. If something goes wrong: the error/],
+  ['es', /no envía estadísticas ni errores/],
+  ['en', /doesn't send any statistics or error reports/],
 ] as const)('cuenta qué envía la app (%s)', (locale, text) => {
   render(<DebugTab onReport={() => {}} locale={locale} info={[]} />);
   expect(screen.getByText(text)).toBeTruthy();
 });
 
 test.each([
-  ['es', 'Avisar de un fallo en Discord'],
-  ['en', 'Report a bug on Discord'],
+  ['es', 'Avisar de un fallo en GitHub'],
+  ['en', 'Report a bug on GitHub'],
 ] as const)('lleva a donde se cuentan los fallos (%s)', (locale, name) => {
   const onReport = vi.fn();
   render(<DebugTab locale={locale} info={[]} onReport={onReport} />);

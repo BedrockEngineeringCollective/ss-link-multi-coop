@@ -1,5 +1,7 @@
 # How to play with ss-link
 
+> This is the guide of `ss-link-coop`, an unofficial fork of [ss-link](https://github.com/SamuelFriasNieto/ss-link). For the original app, use [its guide](https://github.com/SamuelFriasNieto/ss-link/blob/main/docs/playing.md).
+
 ss-link opens your own Pokémon game on your PC and connects it with your friends' over the internet. Everyone plays their own save. You see each other walking around on the map, you can play the story together, and you can battle side by side or against each other.
 
 This guide starts from zero. If you only want to get going, read as far as [Play with a friend](#play-with-a-friend) and come back when you need the rest.
@@ -16,7 +18,7 @@ A controller is optional. If you want to play with friends, each of them needs t
 
 ## Install
 
-1. Download [ss-link-Setup.exe](https://github.com/SamuelFriasNieto/ss-link/releases/latest/download/ss-link-Setup.exe) and open it.
+1. Download [ss-link-coop-Setup.exe](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/releases) and open it.
 2. Windows warns you that it doesn't know the publisher, because the app isn't digitally signed yet. Click **More info** and then **Run anyway**.
 3. The app installs and opens by itself. You'll also find it on the desktop and in the Start menu.
 
@@ -30,7 +32,7 @@ If you don't get the **Run anyway** option, you have *Smart App Control* turned 
 
 New versions download by themselves. When one is ready, the app tells you, and uses it the next time you open it or right away with **Restart now**. Save inside the game first: anything not saved there is lost, just like turning off the console.
 
-To uninstall it, go to Settings → Apps in Windows. Your saves are kept in `%APPDATA%\ss-link\`. Some app files may be left in `%LOCALAPPDATA%\sslink\`: you can delete that folder, because there are no saves in it.
+To uninstall it, go to Settings → Apps in Windows. Your saves are kept in `%APPDATA%\ss-link-coop\`. Some app files may be left in `%LOCALAPPDATA%\sslinkcoop\`: you can delete that folder, because there are no saves in it.
 
 ## Open your game
 
@@ -229,7 +231,7 @@ Save states don't replace saving inside the game. Loading one doesn't touch your
 
 ### Recover an earlier save
 
-Your saves are in `%APPDATA%\ss-link\saves\`. The first time you save in each session, the app keeps a copy of the previous one, ending in `.sav.bak`. If you save after loading a save state, the one you had is kept too, ending in `.sav.estado.bak`. There's only one of each.
+Your saves are in `%APPDATA%\ss-link-coop\saves\`. The first time you save in each session, the app keeps a copy of the previous one, ending in `.sav.bak`. If you save after loading a save state, the one you had is kept too, ending in `.sav.estado.bak`. There's only one of each.
 
 To go back to that copy:
 
@@ -300,11 +302,11 @@ What's different:
 - **I can't join the room.** Check the code. If the app says it's too old, close it and open it again to update it.
 - **The game is slow.** Lower the speed, and the resolution in **Settings → Video**.
 - **My controller doesn't work.** Press one of its buttons with the app in front, and look at **Settings → Controls**.
-- **A DS game doesn't start.** The app doesn't need the console's BIOS, but if you have yours, try copying `bios7.bin`, `bios9.bin` and `firmware.bin` to `%APPDATA%\ss-link\system\`.
+- **A DS game doesn't start.** The app doesn't need the console's BIOS, but if you have yours, try copying `bios7.bin`, `bios9.bin` and `firmware.bin` to `%APPDATA%\ss-link-coop\system\`.
 - **I've lost progress.** Look at [how to recover an earlier save](#recover-an-earlier-save).
 
 ### Tell us about it
 
-Tell us on [Discord](https://ss-link-app.vercel.app/discord) or with [a GitHub form](https://github.com/SamuelFriasNieto/ss-link/issues/new/choose). Include what **Settings → Diagnostics → Copy** gives you: it says which game and version you have, and nothing personal. Don't share ROMs or saves.
+Tell us with [a GitHub form](https://github.com/BedrockEngineeringCollective/ss-link-multi-coop/issues/new/choose). Include what **Settings → Diagnostics → Copy** gives you: it says which game and version you have, and nothing personal. Don't share ROMs or saves.
 
-The app also sends anonymous notices about which games are opened and what fails. [This is exactly what it sends](../README.md#what-the-app-sends).
+This fork sends no statistics and no error reports. [See what the room server receives](../README.md#what-the-app-sends).
